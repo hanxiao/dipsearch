@@ -110,18 +110,59 @@
       }
     }
   },
+  "frames_mini": {
+    "dataset": "google/frames-benchmark",
+    "subset": "measurements/frames-mini.json",
+    "questions": 8,
+    "seed": 20261224,
+    "judge_model": "gemini-4-neon",
+    "timeout_s": 180,
+    "concurrency": 4,
+    "hardware": "G4 1/4 RTX PRO 6000 24 GB Spot (all three models)",
+    "context_per_slot": {
+      "qwen4-35b-a3b": 23296,
+      "muse-glimmer-1.5-30b": 97792,
+      "nanbeige4.3-3b": 66560
+    },
+    "models": {
+      "qwen4-35b-a3b": {
+        "correct": 6,
+        "n": 8,
+        "accuracy_pct": 75.0,
+        "answered": 7,
+        "answered_accuracy_pct": 85.7,
+        "median_latency_ms": 50504,
+        "mean_tool_calls": 5.71
+      },
+      "muse-glimmer-1.5-30b": {
+        "correct": 4,
+        "n": 8,
+        "accuracy_pct": 50.0,
+        "answered": 6,
+        "answered_accuracy_pct": 66.7,
+        "median_latency_ms": 105912,
+        "mean_tool_calls": 12.33
+      },
+      "nanbeige4.3-3b": {
+        "correct": 2,
+        "n": 8,
+        "accuracy_pct": 25.0,
+        "answered": 4,
+        "answered_accuracy_pct": 50.0,
+        "median_latency_ms": 144048,
+        "mean_tool_calls": 10.75
+      }
+    },
+    "raw": "measurements/frames-mini-results.json"
+  },
   "deepresearch_question": "What is the title of the most recent Jina AI blog post, and what does it announce? Cite the exact URL.",
   "sdk_tests": {
-    "openai": {"model": "muse-glimmer-1.5-30b", "non_stream": "ok", "stream_include_usage": "ok"},
+    "openai": {"model": "qwen4-35b-a3b", "non_stream": "ok", "stream_include_usage": "ok"},
     "anthropic": {"model": "qwen4-35b-a3b", "non_stream": "ok", "stream_strict_event_order": "ok"}
   },
   "jdh": {
     "provider": "dipsearch",
-    "models_in_dropdown": [
-      "dipsearch/muse-glimmer-1.5-30b",
-      "dipsearch/qwen4-35b-a3b",
-      "dipsearch/nanbeige4.3-3b"
-    ],
+    "models_in_dropdown": ["dipsearch/qwen4-35b-a3b"],
     "end_to_end_qwen4_answer_ok": true
   }
 }

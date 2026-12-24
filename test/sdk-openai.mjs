@@ -5,7 +5,7 @@ import OpenAI from 'openai';
 
 const baseURL = (process.env.DIPSEARCH_URL || 'http://127.0.0.1:8091').replace(/\/+$/, '') + '/v1';
 const apiKey = process.env.JINA_API_KEY;
-const model = process.env.DIPSEARCH_MODEL || 'muse-glimmer-1.5-30b';
+const model = process.env.DIPSEARCH_MODEL || 'qwen4-35b-a3b';
 if (!apiKey) {
   console.error('JINA_API_KEY is required');
   process.exit(1);

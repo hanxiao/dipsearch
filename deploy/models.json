@@ -1,4 +1,5 @@
 {
+  "defaultModel": "qwen4-35b-a3b",
   "gpuDefault": "l4",
   "llamaCppUrl": "https://github.com/unslothai/llama.cpp/releases/download/b13171-mix-8dc11a8/app-b13171-mix-8dc11a8-linux-x64-cuda12-portable.tar.gz",
   "variants": {
@@ -64,6 +65,11 @@
           "dir": "/opt/models/nanbeige43-3b-meta"
         }
       ],
+      "dflash2": {
+        "draft": "/opt/models/nanbeige43-3b-dflash2/Nanbeige4.3-3B-DFlash2-Q4_K_M.gguf",
+        "source": "/opt/models/nanbeige43-3b-dflash2",
+        "meta": "/opt/models/nanbeige43-3b-meta"
+      },
       "serveArgs": "-m /opt/models/nanbeige43-3b/Nanbeige4.3-3B-Q4_K_M.gguf -md /opt/models/nanbeige43-3b-dflash2/Nanbeige4.3-3B-DFlash2-Q4_K_M.gguf --spec-type draft-dflash2 --spec-draft-n-max 7 -ngl 99 -fa on --cache-type-k q4_0 --cache-type-v q4_0 --fit-target 768 -ub 512 -b 2048 --jinja --alias nanbeige4.3-3b --parallel 4 --host 0.0.0.0 --port 8080 --api-key ${KEY}"
     }
   }

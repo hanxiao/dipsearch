@@ -1,8 +1,8 @@
 FROM node:22-slim
 
-RUN npm install -g @earendil-works/pi-coding-agent@1.5.2
-
 WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 COPY . .
 
 ENV DIPSEARCH_HOST=0.0.0.0

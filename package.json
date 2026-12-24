@@ -3,17 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Minimal deep-research server: one Pi RPC child per request, Jina MCP tools only, OpenAI + Anthropic compatible APIs.",
+  "description": "Minimal deep-research server: Pi SDK + native Jina MCP on one open model, OpenAI + Anthropic compatible APIs.",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "start": "node src/server.mjs",
+    "bench": "node bench/frames.mjs",
     "test:openai": "node test/sdk-openai.mjs",
     "test:anthropic": "node test/sdk-anthropic.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.65.0",
     "openai": "^6.0.0"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.11.0"
   }
 }

@@ -5,19 +5,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { loadConfig, REPO_ROOT } from './config.mjs';
-import { materializeAgentDir } from './agentdir.mjs';
+import { createAgent } from './agent.mjs';
 import { preparePrompt } from './prompt.mjs';
-import { startPiRequest } from './rpc.mjs';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
 const QUEUE_TIMEOUT_MS = 60000;
 const SYSTEM_PROMPT_PATH = path.join(REPO_ROOT, 'prompts', 'system.md');
 const SYSTEM_PROMPT_TEXT = fs.readFileSync(SYSTEM_PROMPT_PATH, 'utf8');
 const WEB_INDEX_PATH = path.join(REPO_ROOT, 'web', 'index.html');
-const RUNTIME_DIR = process.env.DIPSEARCH_RUNTIME_DIR || path.join(REPO_ROOT, 'runtime');
 const ALLOW_DEFAULT_KEY = process.env.DIPSEARCH_ALLOW_DEFAULT_KEY === '1';
 
 const config = loadConfig();
+if (!config.baseUrl) throw new Error('DIPSEARCH_BASE_URL is required (run deploy/up.sh or set it in .env)');
+const agent = await createAgent(config);
 
 // ---------- Semaphore (per variant, slots from config) ----------
 class Semaphore {
@@ -81,10 +81,7 @@ class Semaphore {
   }
 }
 
-const semaphores = new Map();
-for (const v of Object.values(config.variants)) {
-  semaphores.set(v.id, new Semaphore(v.slots));
-}
+const semaphore = new Semaphore(config.slots);
 
 // ---------- HTTP helpers ----------
 function setCors(res) {
@@ -188,9 +185,10 @@ function parseImageMaxEdge(headers) {
 }
 
 function resolveVariant(model) {
-  if (typeof model !== 'string' || !model) return null;
+  if (model == null || model === '' || model === 'dipsearch') return config;
+  if (typeof model !== 'string') return null;
   const id = model.startsWith('dipsearch/') ? model.slice('dipsearch/'.length) : model;
-  return config.variants[id] || null;
+  return id === config.modelId || id === config.modelName ? config : null;
 }
 
 function usageOpenAI(u) {
@@ -250,8 +248,7 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
     throw Object.assign(e, { status: e.status || 400 });
   }
 
-  const sem = semaphores.get(variant.id);
-  const slot = sem.acquire(QUEUE_TIMEOUT_MS);
+  const slot = semaphore.acquire(QUEUE_TIMEOUT_MS);
   let clientGone = false;
   const onClose = () => {
     clientGone = true;
@@ -273,36 +270,18 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
     return;
   }
 
-  const reqDir = path.join(RUNTIME_DIR, 'requests', `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`);
-  const { cwd, agentDir, appendSystemPath } = materializeAgentDir(reqDir, {
-    config,
-    variantId: variant.id,
-    imageMaxEdge: imageMaxEdge || null,
-    callerSystemText: prepared.system || null,
-  });
-
-  const childEnv = {
-    ...process.env,
-    PI_CODING_AGENT_DIR: agentDir,
-    DIPSEARCH_BACKEND_KEY: config.apiKey || '',
-    JINA_API_KEY: key,
-  };
-
   let finished = false;
   let aborted = false;
   let pi = null;
   const cleanup = () => {
     release?.();
     release = null;
-    try {
-      fs.rmSync(reqDir, { recursive: true, force: true });
-    } catch {}
   };
 
   const onClientClose = () => {
     if (finished) return;
     aborted = true;
-    pi?.abort('client');
+    pi?.abort();
   };
   res.on('close', onClientClose);
 
@@ -384,13 +363,12 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
 
   let result;
   try {
-    pi = startPiRequest({
-      piBin: config.piBin,
-      variantId: variant.id,
-      cwd,
-      env: childEnv,
+    pi = agent.run({
+      jinaKey: key,
+      jinaMcpUrl: config.jinaMcpUrl,
+      imageMaxEdge: imageMaxEdge || null,
       systemPromptText: SYSTEM_PROMPT_TEXT,
-      appendSystemPath,
+      callerSystemText: prepared.system || null,
       promptText: prepared.promptText,
       images: prepared.images,
       onTrace,
@@ -580,27 +558,39 @@ async function handleCompletion(req, res, format) {
 }
 
 function handleModels(res) {
-  const data = Object.values(config.variants).map((v) => ({
-    id: v.id,
-    object: 'model',
-    created: 0,
-    owned_by: 'dipsearch',
-    label: v.label,
-    context_window: v.contextWindow,
-    vision: v.vision,
-    slots: v.slots,
-    aa_v5: v.aa_v5,
-  }));
-  sendJson(res, 200, { object: 'list', data });
+  sendJson(res, 200, {
+    object: 'list',
+    data: [
+      {
+        id: config.modelId,
+        object: 'model',
+        created: 0,
+        owned_by: 'dipsearch',
+        label: config.label,
+        context_window: config.contextWindow,
+        vision: config.vision,
+        slots: config.slots,
+        aa_v5: config.aa_v5,
+      },
+    ],
+  });
 }
 
 function handleHealth(res) {
-  const variants = {};
-  for (const v of Object.values(config.variants)) {
-    const s = semaphores.get(v.id);
-    variants[v.id] = { slots: v.slots, busy: s.busy, queued: s.queued, vision: v.vision, aa_v5: v.aa_v5 };
-  }
-  sendJson(res, 200, { status: 'ok', service: 'dipsearch', variants });
+  sendJson(res, 200, {
+    status: 'ok',
+    service: 'dipsearch',
+    model: config.modelId,
+    variants: {
+      [config.modelId]: {
+        slots: config.slots,
+        busy: semaphore.busy,
+        queued: semaphore.queued,
+        vision: config.vision,
+        aa_v5: config.aa_v5,
+      },
+    },
+  });
 }
 
 function handleIndex(res) {
@@ -642,6 +632,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(config.port, config.host, () => {
-  const ids = Object.keys(config.variants).join(', ') || '(none)';
-  console.log(`dipsearch listening on http://${config.host}:${config.port} variants: ${ids}`);
+  console.log(`dipsearch listening on http://${config.host}:${config.port} model: ${config.modelId}`);
 });

@@ -1,5 +1,4 @@
 .env
-config/backends.json
 node_modules/
 runtime/
 *.log

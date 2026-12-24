@@ -1,0 +1,17 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "autoEnableCodemode": false,
+  "mcpServers": {
+    "jina": {
+      "url": "https://mcp.jina.ai/v1",
+      "headers": {
+        "Authorization": "Bearer ${JINA_API_KEY}"
+      },
+      "exposure": "direct",
+      "toolExposure": {
+        "decide": "hidden",
+        "security_check": "hidden"
+      }
+    }
+  }
+}
