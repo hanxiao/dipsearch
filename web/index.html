@@ -401,7 +401,9 @@
   "use strict";
 
   const STORAGE_KEY_API = "dipsearch.apiKey";
-  const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8091" : "";
+  const DEFAULT_API_KEY = "jina_REDACTED";
+  const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8091"
+    : (location.pathname.startsWith("/workspaces/") ? "/dipsearch" : "");
   const STORAGE_KEY_EDGE = "dipsearch.imageMaxEdge";
   const MODEL_IDS = ["muse-glimmer-1.5-30b", "qwen4-35b-a3b", "nanbeige4.3-3b"];
   const STATIC_META = {
@@ -449,7 +451,8 @@
 
   try {
     const savedKey = localStorage.getItem(STORAGE_KEY_API);
-    if (savedKey) el.apiKey.value = savedKey;
+    el.apiKey.value = savedKey || DEFAULT_API_KEY;
+    if (!savedKey) localStorage.setItem(STORAGE_KEY_API, el.apiKey.value);
     const savedEdge = localStorage.getItem(STORAGE_KEY_EDGE);
     if (savedEdge && [...el.maxEdge.options].some((o) => o.value === savedEdge)) {
       el.maxEdge.value = savedEdge;
