@@ -401,6 +401,7 @@
   "use strict";
 
   const STORAGE_KEY_API = "dipsearch.apiKey";
+  const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:8091" : "";
   const STORAGE_KEY_EDGE = "dipsearch.imageMaxEdge";
   const MODEL_IDS = ["muse-glimmer-1.5-30b", "qwen4-35b-a3b", "nanbeige4.3-3b"];
   const STATIC_META = {
@@ -513,7 +514,7 @@
     try {
       const headers = {};
       if (el.apiKey.value) headers.Authorization = "Bearer " + el.apiKey.value;
-      const res = await fetch("/v1/models", { headers });
+      const res = await fetch(`${API_BASE}/v1/models`, { headers });
       if (!res.ok) return;
       const json = await res.json();
       const list = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : (Array.isArray(json.models) ? json.models : []));
@@ -953,7 +954,7 @@
 
     let res;
     try {
-      res = await fetch("/v1/chat/completions", {
+      res = await fetch(`${API_BASE}/v1/chat/completions`, {
         method: "POST",
         headers,
         body: JSON.stringify(body),
