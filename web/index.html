@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dipsearch</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #fafafa;
+    --card: #ffffff;
+    --ink: #111111;
+    --muted: #666666;
+    --faint: #8a8a8a;
+    --line: #e5e5e5;
+    --line-strong: #cccccc;
+    --wash: #f4f4f4;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 var(--sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px 16px;
+    padding: 10px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    font: 600 17px/1.2 var(--mono);
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .key-field {
+    display: flex; align-items: center; gap: 8px;
+    min-width: 0;
+  }
+  .key-field label {
+    font-size: 12px; color: var(--muted); white-space: nowrap;
+  }
+  .key-field input {
+    width: 190px; max-width: 48vw;
+    height: 30px;
+    padding: 0 8px;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font: 12px/1 var(--mono);
+  }
+
+  main {
+    padding: 14px 16px 40px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  .composer {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .composer textarea {
+    width: 100%;
+    min-height: 76px;
+    resize: vertical;
+    padding: 10px;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    line-height: 1.45;
+  }
+  .composer textarea::placeholder { color: var(--faint); }
+
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  }
+  .controls .spacer { flex: 1 1 0; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 32px; padding: 0 12px;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font-size: 13px; font-weight: 500;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--wash); }
+  .btn:disabled { color: var(--faint); cursor: default; opacity: 0.7; }
+  .btn-primary {
+    background: var(--ink); color: #fff; border-color: var(--ink);
+  }
+  .btn-primary:hover:not(:disabled) { background: #2b2b2b; }
+  .btn-primary:disabled { background: #999; border-color: #999; color: #fff; opacity: 1; }
+  .btn-small { height: 28px; padding: 0 10px; font-size: 12px; }
+
+  .file-btn { position: relative; overflow: hidden; }
+  .file-btn:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  .img-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 32px; padding: 2px 4px 2px 3px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--card);
+    max-width: 100%;
+  }
+  .img-chip[hidden] { display: none; }
+  .img-chip img {
+    width: 26px; height: 26px; object-fit: cover;
+    border-radius: 4px; border: 1px solid var(--line); display: block;
+  }
+  .img-chip .img-name {
+    font-size: 12px; color: var(--muted);
+    max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .img-chip button {
+    height: 24px; width: 24px; padding: 0;
+    border: 0; border-radius: 4px; background: transparent;
+    font-size: 15px; line-height: 1; color: var(--muted);
+  }
+  .img-chip button:hover { background: var(--wash); color: var(--ink); }
+
+  .edge-field {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+  }
+  .edge-field select {
+    height: 32px;
+    padding: 0 6px;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font: 12px/1 var(--mono);
+  }
+
+  .statsbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    margin-top: 12px;
+    padding: 8px 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-height: 46px;
+  }
+  .statsbar .stat {
+    font: 12px/1.3 var(--mono);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .statsbar .stat b { color: var(--ink); font-weight: 600; }
+  .statsbar .grow { flex: 1 1 0; }
+  .statsbar .actions { display: inline-flex; gap: 6px; }
+
+  .empty {
+    margin-top: 12px;
+    padding: 28px 16px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 10px;
+    color: var(--muted);
+    text-align: center;
+    background: var(--card);
+  }
+  .empty[hidden] { display: none; }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+  @media (min-width: 900px) {
+    .columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  .col {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex; flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .col-head {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .col-head .model {
+    font: 600 13px/1.3 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .col-head .meta {
+    font-size: 11.5px; line-height: 1.3; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .col-body {
+    padding: 12px;
+    display: flex; flex-direction: column; gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .col-error {
+    padding: 8px 10px;
+    background: var(--wash);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font: 12px/1.45 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .col-error[hidden] { display: none; }
+
+  .answer {
+    font-size: 14px; line-height: 1.55;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .answer:empty { display: none; }
+  .answer > :first-child { margin-top: 0; }
+  .answer > :last-child { margin-bottom: 0; }
+  .answer h1, .answer h2, .answer h3, .answer h4, .answer h5, .answer h6 {
+    margin: 14px 0 6px; line-height: 1.3; font-weight: 650;
+  }
+  .answer h1 { font-size: 18px; }
+  .answer h2 { font-size: 16px; }
+  .answer h3 { font-size: 15px; }
+  .answer h4, .answer h5, .answer h6 { font-size: 14px; }
+  .answer p { margin: 0 0 8px; }
+  .answer ul, .answer ol { margin: 0 0 8px; padding-left: 20px; }
+  .answer li { margin: 2px 0; }
+  .answer code {
+    font: 12.5px/1.4 var(--mono);
+    background: var(--wash);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0 3px;
+  }
+  .answer pre {
+    margin: 0 0 8px; padding: 8px 10px;
+    background: var(--wash);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow-x: auto;
+  }
+  .answer pre code { background: none; border: 0; padding: 0; }
+  .answer a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+  .answer blockquote {
+    margin: 0 0 8px; padding: 2px 10px;
+    border-left: 2px solid var(--line-strong);
+    color: var(--muted);
+  }
+  .answer hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+
+  .trace-wrap { min-width: 0; }
+  .trace-wrap details {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fcfcfc;
+    min-width: 0;
+  }
+  .trace-wrap summary {
+    padding: 6px 8px;
+    cursor: pointer;
+    font: 11.5px/1.35 var(--mono);
+    color: var(--muted);
+    list-style: none;
+    display: flex; align-items: baseline; gap: 6px;
+    overflow: hidden;
+  }
+  .trace-wrap summary::-webkit-details-marker { display: none; }
+  .trace-wrap summary::before {
+    content: "▸";
+    flex: 0 0 auto;
+    font-size: 10px;
+    color: var(--faint);
+  }
+  .trace-wrap details[open] summary::before { content: "▾"; }
+  .trace-wrap summary .trace-label { flex: 0 0 auto; }
+  .trace-wrap summary .trace-latest {
+    flex: 1 1 auto; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--faint);
+  }
+  .trace-wrap pre {
+    margin: 0;
+    padding: 8px;
+    border-top: 1px solid var(--line);
+    font: 11.5px/1.5 var(--mono);
+    color: #333;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .trace-wrap pre:empty::before {
+    content: "Waiting for trace…";
+    color: var(--faint);
+  }
+  .col[data-state="error"] .trace-wrap pre:empty::before,
+  .col[data-state="done"] .trace-wrap pre:empty::before,
+  .col[data-state="stopped"] .trace-wrap pre:empty::before { content: "No trace"; }
+
+  .col-foot {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--line);
+    font: 11.5px/1.35 var(--mono);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .col-foot .state { color: var(--ink); font-weight: 600; }
+  .col-foot .state[data-state="error"]::before { content: "● "; }
+  .col-foot .state[data-state="streaming"]::before { content: "○ "; }
+  .col-foot .state[data-state="done"]::before { content: "✓ "; }
+
+  @media (max-width: 520px) {
+    .topbar { padding: 10px 12px; }
+    main { padding: 12px 12px 32px; }
+    .key-field input { width: 150px; }
+    .controls .spacer { display: none; }
+    .btn-primary { flex: 1 1 auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <h1 class="brand">dipsearch</h1>
+  <div class="key-field">
+    <label for="api-key">Jina API key</label>
+    <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" aria-label="Jina API key">
+  </div>
+</header>
+
+<main>
+  <form class="composer" id="composer" autocomplete="off">
+    <textarea id="question" rows="3" placeholder="Ask a question…" aria-label="Question"></textarea>
+    <div class="controls">
+      <label class="btn file-btn" for="image-input" tabindex="-1">
+        Add image
+        <input id="image-input" class="visually-hidden" type="file" accept="image/*" aria-label="Add image">
+      </label>
+      <span class="img-chip" id="img-chip" hidden>
+        <img id="img-thumb" alt="Image preview">
+        <span class="img-name" id="img-name"></span>
+        <button type="button" id="img-clear" aria-label="Remove image" title="Remove image">×</button>
+      </span>
+      <label class="edge-field" for="max-edge">
+        Max edge
+        <select id="max-edge" aria-label="Image max edge">
+          <option value="512">512</option>
+          <option value="1024" selected>1024</option>
+          <option value="1280">1280</option>
+          <option value="2048">2048</option>
+        </select>
+      </label>
+      <span class="spacer"></span>
+      <button type="submit" class="btn btn-primary" id="ask-btn">Ask</button>
+    </div>
+  </form>
+
+  <div class="statsbar" role="region" aria-label="Run statistics">
+    <span class="stat">Prompt <b id="stat-prompt">0</b></span>
+    <span class="stat">Wall <b id="stat-wall">0.00s</b></span>
+    <span class="stat">Tokens <b id="stat-tokens">0</b></span>
+    <span class="stat" id="stat-progress"></span>
+    <span class="grow"></span>
+    <span class="actions">
+      <button type="button" class="btn btn-small" id="stop-btn" disabled>Stop</button>
+      <button type="button" class="btn btn-small" id="clear-btn" disabled>Clear</button>
+    </span>
+  </div>
+
+  <div class="empty" id="empty">
+    Type a question and press Ask, or ⌘/Ctrl+Enter, to compare all three models.
+  </div>
+
+  <section class="columns" id="columns" aria-label="Model answers"></section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORAGE_KEY_API = "dipsearch.apiKey";
+  const STORAGE_KEY_EDGE = "dipsearch.imageMaxEdge";
+  const MODEL_IDS = ["muse-glimmer-1.5-30b", "qwen4-35b-a3b", "nanbeige4.3-3b"];
+  const STATIC_META = {
+    "muse-glimmer-1.5-30b": { label: "30B", vision: false },
+    "qwen4-35b-a3b": { label: "35B A3B", vision: true },
+    "nanbeige4.3-3b": { label: "3B", vision: false },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    apiKey: $("api-key"),
+    composer: $("composer"),
+    question: $("question"),
+    imageInput: $("image-input"),
+    imgChip: $("img-chip"),
+    imgThumb: $("img-thumb"),
+    imgName: $("img-name"),
+    imgClear: $("img-clear"),
+    maxEdge: $("max-edge"),
+    askBtn: $("ask-btn"),
+    statPrompt: $("stat-prompt"),
+    statWall: $("stat-wall"),
+    statTokens: $("stat-tokens"),
+    statProgress: $("stat-progress"),
+    stopBtn: $("stop-btn"),
+    clearBtn: $("clear-btn"),
+    empty: $("empty"),
+    columns: $("columns"),
+  };
+
+  const state = {
+    imageDataUrl: null,
+    imageName: "",
+    running: false,
+    runId: 0,
+    controllers: [],
+    columns: [],
+    startedAt: 0,
+    ticker: null,
+    modelInfo: {},
+    promptChars: 0,
+  };
+
+  // ---------- persistence ----------
+
+  try {
+    const savedKey = localStorage.getItem(STORAGE_KEY_API);
+    if (savedKey) el.apiKey.value = savedKey;
+    const savedEdge = localStorage.getItem(STORAGE_KEY_EDGE);
+    if (savedEdge && [...el.maxEdge.options].some((o) => o.value === savedEdge)) {
+      el.maxEdge.value = savedEdge;
+    }
+  } catch (_) { /* storage unavailable */ }
+
+  el.apiKey.addEventListener("input", () => {
+    try { localStorage.setItem(STORAGE_KEY_API, el.apiKey.value); } catch (_) {}
+  });
+  el.maxEdge.addEventListener("change", () => {
+    try { localStorage.setItem(STORAGE_KEY_EDGE, el.maxEdge.value); } catch (_) {}
+  });
+
+  // ---------- model metadata ----------
+
+  function modelMetaText(id) {
+    const base = STATIC_META[id] || {};
+    const info = state.modelInfo[id] || {};
+    const vision = typeof info.vision === "boolean" ? info.vision : base.vision;
+    const parts = [];
+    if (base.label) parts.push(base.label);
+    if (vision === true) parts.push("vision");
+    else if (vision === false) parts.push("text");
+    const ctx = info.context;
+    if (ctx) parts.push(formatContext(ctx));
+    if (typeof info.aaScore === "number" && isFinite(info.aaScore)) {
+      parts.push("AA " + info.aaScore);
+    }
+    return parts.join(" · ");
+  }
+
+  function formatContext(n) {
+    if (typeof n === "string") return n;
+    if (n >= 1000000) return (n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1) + "M ctx";
+    if (n >= 1000) return Math.round(n / 1000) + "K ctx";
+    return n + " ctx";
+  }
+
+  function parseModelEntry(m, id) {
+    if (!m || typeof m !== "object") return {};
+    const out = {};
+    const visionRaw = m.vision ?? m.supports_vision ?? m.supportsVision ?? m.modalities;
+    if (typeof visionRaw === "boolean") out.vision = visionRaw;
+    else if (Array.isArray(visionRaw)) out.vision = visionRaw.some((x) => String(x).toLowerCase().includes("image"));
+    else if (typeof visionRaw === "string") out.vision = /image|vision/i.test(visionRaw);
+    const ctx = m.context_length ?? m.context_window ?? m.contextWindow ?? m.max_context ?? m.max_model_len ?? m.context;
+    if (ctx != null && ctx !== "") out.context = ctx;
+    const aa = m.aa_score ?? m.aaScore ?? m.aa ?? (m.artificial_analysis && m.artificial_analysis.score);
+    if (typeof aa === "number") out.aaScore = aa;
+    else if (typeof aa === "string" && aa.trim() !== "" && isFinite(Number(aa))) out.aaScore = Number(aa);
+    const dip = m.dipsearch && typeof m.dipsearch === "object" ? m.dipsearch : null;
+    if (dip) {
+      if (out.vision === undefined && typeof dip.vision === "boolean") out.vision = dip.vision;
+      if (out.context === undefined && dip.context_length != null) out.context = dip.context_length;
+      if (out.aaScore === undefined && typeof dip.aa_score === "number") out.aaScore = dip.aa_score;
+    }
+    void id;
+    return out;
+  }
+
+  async function loadModels() {
+    try {
+      const headers = {};
+      if (el.apiKey.value) headers.Authorization = "Bearer " + el.apiKey.value;
+      const res = await fetch("/v1/models", { headers });
+      if (!res.ok) return;
+      const json = await res.json();
+      const list = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : (Array.isArray(json.models) ? json.models : []));
+      for (const m of list) {
+        const id = m && (m.id || m.name || m.model);
+        if (id) state.modelInfo[id] = parseModelEntry(m, id);
+      }
+      refreshHeaders();
+    } catch (_) { /* static meta remains */ }
+  }
+
+  function refreshHeaders() {
+    for (const col of state.columns) {
+      const metaEl = col.el.querySelector(".meta");
+      if (metaEl) metaEl.textContent = modelMetaText(col.model);
+    }
+  }
+
+  // ---------- image input ----------
+
+  el.imageInput.addEventListener("change", () => {
+    const file = el.imageInput.files && el.imageInput.files[0];
+    if (!file) { clearImage(); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.imageDataUrl = typeof reader.result === "string" ? reader.result : null;
+      state.imageName = file.name;
+      if (state.imageDataUrl) {
+        el.imgThumb.src = state.imageDataUrl;
+        el.imgName.textContent = file.name;
+        el.imgChip.hidden = false;
+      } else {
+        clearImage();
+      }
+    };
+    reader.onerror = () => clearImage();
+    reader.readAsDataURL(file);
+  });
+
+  function clearImage() {
+    state.imageDataUrl = null;
+    state.imageName = "";
+    el.imageInput.value = "";
+    el.imgThumb.removeAttribute("src");
+    el.imgName.textContent = "";
+    el.imgChip.hidden = true;
+  }
+
+  el.imgClear.addEventListener("click", clearImage);
+
+  // ---------- markdown ----------
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function renderInline(raw) {
+    const codes = [];
+    let s = escapeHtml(raw);
+    s = s.replace(/`([^`\n]+)`/g, (_, code) => {
+      const i = codes.length;
+      codes.push("<code>" + code + "</code>");
+      return "\u0000" + i + "\u0000";
+    });
+    s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + "</a>";
+    });
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/__([^_\n]+)__/g, "<strong>$1</strong>");
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+    s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => codes[Number(i)] || "");
+    return s;
+  }
+
+  function renderMarkdown(src) {
+    const lines = String(src || "").replace(/\r\n?/g, "\n").split("\n");
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      const fence = line.match(/^\s*```/);
+      if (fence) {
+        const buf = [];
+        i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) {
+          buf.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        out.push("<pre><code>" + escapeHtml(buf.join("\n")) + "</code></pre>");
+        continue;
+      }
+      const heading = line.match(/^(#{1,6})\s+(.*)$/);
+      if (heading) {
+        const level = heading[1].length;
+        out.push("<h" + level + ">" + renderInline(heading[2].replace(/\s+#+\s*$/, "")) + "</h" + level + ">");
+        i++;
+        continue;
+      }
+      if (/^\s*(---|\*\*\*|___)\s*$/.test(line)) {
+        out.push("<hr>");
+        i++;
+        continue;
+      }
+      if (/^\s*>\s?/.test(line)) {
+        const buf = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+          buf.push(lines[i].replace(/^\s*>\s?/, ""));
+          i++;
+        }
+        out.push("<blockquote>" + renderInline(buf.join(" ")) + "</blockquote>");
+        continue;
+      }
+      if (/^\s*[-*+]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*[-*+]\s+/, ""));
+          i++;
+        }
+        out.push("<ul>" + items.map((t) => "<li>" + renderInline(t) + "</li>").join("") + "</ul>");
+        continue;
+      }
+      if (/^\s*\d+[.)]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*\d+[.)]\s+/, ""));
+          i++;
+        }
+        out.push("<ol>" + items.map((t) => "<li>" + renderInline(t) + "</li>").join("") + "</ol>");
+        continue;
+      }
+      if (/^\s*$/.test(line)) { i++; continue; }
+      const buf = [];
+      while (
+        i < lines.length &&
+        !/^\s*$/.test(lines[i]) &&
+        !/^\s*```/.test(lines[i]) &&
+        !/^(#{1,6})\s+/.test(lines[i]) &&
+        !/^\s*[-*+]\s+/.test(lines[i]) &&
+        !/^\s*\d+[.)]\s+/.test(lines[i]) &&
+        !/^\s*>\s?/.test(lines[i]) &&
+        !/^\s*(---|\*\*\*|___)\s*$/.test(lines[i])
+      ) {
+        buf.push(lines[i]);
+        i++;
+      }
+      out.push("<p>" + buf.map((t) => renderInline(t)).join("<br>") + "</p>");
+    }
+    return out.join("");
+  }
+
+  // ---------- column UI ----------
+
+  function buildColumn(model) {
+    const root = document.createElement("article");
+    root.className = "col";
+    root.setAttribute("aria-label", model);
+
+    const head = document.createElement("div");
+    head.className = "col-head";
+    const name = document.createElement("span");
+    name.className = "model";
+    name.textContent = model;
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    meta.textContent = modelMetaText(model);
+    head.append(name, meta);
+
+    const body = document.createElement("div");
+    body.className = "col-body";
+
+    const err = document.createElement("div");
+    err.className = "col-error";
+    err.setAttribute("role", "alert");
+    err.hidden = true;
+
+    const answer = document.createElement("div");
+    answer.className = "answer";
+
+    const traceWrap = document.createElement("div");
+    traceWrap.className = "trace-wrap";
+    const details = document.createElement("details");
+    details.open = true;
+    const summary = document.createElement("summary");
+    const traceLabel = document.createElement("span");
+    traceLabel.className = "trace-label";
+    traceLabel.textContent = "Trace";
+    const traceLatest = document.createElement("span");
+    traceLatest.className = "trace-latest";
+    summary.append(traceLabel, traceLatest);
+    const pre = document.createElement("pre");
+    pre.setAttribute("aria-label", model + " trace");
+    details.append(summary, pre);
+    traceWrap.append(details);
+
+    body.append(err, answer, traceWrap);
+
+    const foot = document.createElement("div");
+    foot.className = "col-foot";
+    const stateEl = document.createElement("span");
+    stateEl.className = "state";
+    stateEl.dataset.state = "streaming";
+    stateEl.textContent = "streaming";
+    const elapsedEl = document.createElement("span");
+    elapsedEl.textContent = "0.0s";
+    const toolsEl = document.createElement("span");
+    toolsEl.textContent = "0 tools";
+    const tokensEl = document.createElement("span");
+    tokensEl.textContent = "0 tok";
+    const cpsEl = document.createElement("span");
+    cpsEl.textContent = "0 ch/s";
+    foot.append(stateEl, elapsedEl, toolsEl, tokensEl, cpsEl);
+
+    root.append(head, body, foot);
+
+    return {
+      model,
+      root,
+      el: root,
+      answerEl: answer,
+      errEl: err,
+      detailsEl: details,
+      preEl: pre,
+      latestEl: traceLatest,
+      stateEl,
+      elapsedEl,
+      toolsEl,
+      tokensEl,
+      cpsEl,
+      traceText: "",
+      answerText: "",
+      latestToolLine: "",
+      toolCount: 0,
+      usage: { prompt: 0, completion: 0 },
+      startedAt: 0,
+      endedAt: 0,
+      status: "streaming",
+      userToggled: false,
+      renderPending: false,
+      abort: null,
+      removed: false,
+    };
+  }
+
+  function tickColumn(col, now) {
+    if (col.startedAt && !col.endedAt) col.elapsedEl.textContent = ((now - col.startedAt) / 1000).toFixed(1) + "s";
+    const elapsed = ((col.endedAt || now) - col.startedAt) / 1000;
+    if (elapsed > 0.05) {
+      col.cpsEl.textContent = Math.round(col.answerText.length / elapsed) + " ch/s";
+    }
+  }
+
+  function appendTrace(col, line) {
+    if (!line) return;
+    col.traceText += (col.traceText ? "\n" : "") + line;
+    col.preEl.textContent = col.traceText;
+    col.preEl.scrollTop = col.preEl.scrollHeight;
+    const oneLine = line.replace(/\s+/g, " ").trim();
+    col.latestToolLine = oneLine.length > 110 ? oneLine.slice(0, 109) + "…" : oneLine;
+    col.latestEl.textContent = col.latestToolLine;
+  }
+
+  function scheduleAnswerRender(col) {
+    if (col.renderPending) return;
+    col.renderPending = true;
+    requestAnimationFrame(() => {
+      col.renderPending = false;
+      if (col.removed) return;
+      col.answerEl.innerHTML = renderMarkdown(col.answerText);
+    });
+  }
+
+  function setColumnStatus(col, status, errText) {
+    col.status = status;
+    col.root.dataset.state = status;
+    col.stateEl.dataset.state = status;
+    col.stateEl.textContent = status;
+    if (errText) {
+      col.errEl.textContent = errText;
+      col.errEl.hidden = false;
+    }
+    if (status !== "streaming" && col.endedAt) tickColumn(col, col.endedAt);
+  }
+
+  function formatUsage(usage) {
+    return usage.prompt + " + " + usage.completion + " tok";
+  }
+
+  function updateColumnMetrics(col) {
+    col.toolsEl.textContent = col.toolCount + (col.toolCount === 1 ? " tool" : " tools");
+    col.tokensEl.textContent = formatUsage(col.usage);
+  }
+
+  // ---------- dipsearch structured events ----------
+
+  function summarizeArgs(args) {
+    if (args == null) return "";
+    let s;
+    if (typeof args === "string") s = args;
+    else { try { s = JSON.stringify(args); } catch (_) { s = String(args); } }
+    s = s.replace(/\s+/g, " ").trim();
+    return s.length > 100 ? s.slice(0, 99) + "…" : s;
+  }
+
+  function handleDipsearch(col, payload) {
+    if (!payload || typeof payload !== "object") return;
+    const items = Array.isArray(payload) ? payload : (Array.isArray(payload.events) ? payload.events : [payload]);
+    for (const item of items) {
+      if (!item || typeof item !== "object") continue;
+      const type = String(item.type || item.event || item.kind || "").toLowerCase();
+      const name = item.name || item.tool || item.tool_name || item.toolName || "tool";
+      const argsText = summarizeArgs(item.arguments ?? item.args ?? item.input ?? item.params);
+      if (type === "tool_start" || type === "tool_call" || type === "start") {
+        col.toolCount++;
+        appendTrace(col, "▸ " + name + (argsText ? " " + argsText : ""));
+        updateColumnMetrics(col);
+      } else if (type === "tool_end" || type === "tool_result" || type === "end") {
+        const failed = item.error || item.isError || item.is_error || item.ok === false || item.success === false;
+        let suffix = "";
+        if (typeof item.duration_ms === "number") suffix = " (" + formatMs(item.duration_ms) + ")";
+        else if (typeof item.elapsed_ms === "number") suffix = " (" + formatMs(item.elapsed_ms) + ")";
+        else if (typeof item.duration === "number") suffix = " (" + formatMs(item.duration) + ")";
+        appendTrace(col, (failed ? "✗ " : "✓ ") + name + suffix + (failed && item.error ? " " + summarizeArgs(item.error) : ""));
+      } else if (type === "reasoning" || type === "thinking") {
+        const text = item.text || item.content || item.delta || "";
+        if (text) appendTrace(col, String(text));
+      } else if (type === "final" || type === "stats" || type === "usage" || type === "done") {
+        const usage = item.usage || item;
+        const p = usage.prompt_tokens ?? usage.promptTokens ?? usage.input_tokens;
+        const c = usage.completion_tokens ?? usage.completionTokens ?? usage.output_tokens;
+        if (typeof p === "number" || typeof c === "number") {
+          col.usage.prompt = Number(p) || 0;
+          col.usage.completion = Number(c) || 0;
+          updateColumnMetrics(col);
+        }
+        if (type === "final") {
+          const parts = [];
+          if (typeof item.elapsed_ms === "number") parts.push(formatMs(item.elapsed_ms));
+          if (typeof item.tool_calls === "number") parts.push(item.tool_calls + " tools");
+          if (parts.length) appendTrace(col, "final " + parts.join(" · "));
+        }
+      } else if (type) {
+        appendTrace(col, type + (argsText ? " " + argsText : ""));
+      }
+    }
+  }
+
+  function formatMs(ms) {
+    if (ms < 1000) return Math.round(ms) + "ms";
+    return (ms / 1000).toFixed(2) + "s";
+  }
+
+  // ---------- SSE streaming ----------
+
+  function extractErrorMessage(raw, fallback) {
+    if (!raw) return fallback;
+    try {
+      const json = JSON.parse(raw);
+      const msg = (json && json.error && (json.error.message || (typeof json.error === "string" ? json.error : ""))) || json.message || json.detail;
+      if (msg) return String(msg);
+    } catch (_) {}
+    const trimmed = raw.trim();
+    return trimmed ? trimmed.slice(0, 500) : fallback;
+  }
+
+  function applyUsage(col, usage) {
+    if (!usage || typeof usage !== "object") return;
+    if (typeof usage.prompt_tokens === "number") col.usage.prompt = usage.prompt_tokens;
+    if (typeof usage.completion_tokens === "number") col.usage.completion = usage.completion_tokens;
+    updateColumnMetrics(col);
+    updateAggregateTokens();
+  }
+
+  function applyDelta(col, delta) {
+    if (!delta || typeof delta !== "object") return;
+    let changed = false;
+    if (typeof delta.reasoning_content === "string" && delta.reasoning_content) {
+      col.traceText += delta.reasoning_content;
+      col.preEl.textContent = col.traceText;
+      col.preEl.scrollTop = col.preEl.scrollHeight;
+      changed = true;
+    }
+    if (typeof delta.content === "string" && delta.content) {
+      col.answerText += delta.content;
+      scheduleAnswerRender(col);
+    }
+    if (Array.isArray(delta.tool_calls)) {
+      for (const tc of delta.tool_calls) {
+        const fn = tc && tc.function;
+        if (fn && fn.name) {
+          appendTrace(col, "▸ " + fn.name + (fn.arguments ? " " + summarizeArgs(fn.arguments) : ""));
+        }
+      }
+    }
+    void changed;
+  }
+
+  function processChunk(col, obj) {
+    if (!obj || typeof obj !== "object") return;
+    if (obj.error) {
+      const msg = typeof obj.error === "string" ? obj.error : (obj.error.message || JSON.stringify(obj.error));
+      throw new Error(msg);
+    }
+    if (obj.dipsearch) handleDipsearch(col, obj.dipsearch);
+    if (Array.isArray(obj.choices) && obj.choices.length) {
+      const choice = obj.choices[0];
+      if (choice && choice.delta) applyDelta(col, choice.delta);
+      else if (choice && choice.message) applyDelta(col, choice.message);
+    }
+    if (obj.usage) applyUsage(col, obj.usage);
+  }
+
+  async function runModel(col, opts) {
+    const { question, imageDataUrl, apiKey, maxEdge, signal } = opts;
+    const content = imageDataUrl
+      ? [
+          { type: "text", text: question },
+          { type: "image_url", image_url: { url: imageDataUrl } },
+        ]
+      : question;
+    const body = {
+      model: col.model,
+      stream: true,
+      stream_options: { include_usage: true },
+      messages: [{ role: "user", content }],
+    };
+    const headers = {
+      "Content-Type": "application/json",
+      "X-Dipsearch-Image-Max-Edge": String(maxEdge),
+    };
+    if (apiKey) headers.Authorization = "Bearer " + apiKey;
+
+    let res;
+    try {
+      res = await fetch("/v1/chat/completions", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+        signal,
+      });
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        setColumnStatus(col, "stopped");
+        return;
+      }
+      setColumnStatus(col, "error", "Network error: " + (err && err.message ? err.message : String(err)));
+      return;
+    }
+
+    if (!res.ok) {
+      let raw = "";
+      try { raw = await res.text(); } catch (_) {}
+      const msg = extractErrorMessage(raw, "HTTP " + res.status + (res.statusText ? " " + res.statusText : ""));
+      setColumnStatus(col, "error", "HTTP " + res.status + ": " + msg);
+      return;
+    }
+
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+
+    try {
+      if (contentType.includes("application/json")) {
+        const json = await res.json();
+        processChunk(col, json);
+        scheduleAnswerRender(col);
+        if (json && json.usage) applyUsage(col, json.usage);
+        return;
+      }
+
+      if (!res.body) {
+        throw new Error("Response has no body");
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let done = false;
+
+      while (!done) {
+        const result = await reader.read();
+        if (result.done) break;
+        buffer += decoder.decode(result.value, { stream: true });
+        buffer = buffer.replace(/\r\n/g, "\n");
+        let sep;
+        while ((sep = buffer.indexOf("\n\n")) !== -1) {
+          const block = buffer.slice(0, sep);
+          buffer = buffer.slice(sep + 2);
+          for (const line of block.split("\n")) {
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload) continue;
+            if (payload === "[DONE]") { done = true; break; }
+            let json;
+            try { json = JSON.parse(payload); } catch (_) { continue; }
+            processChunk(col, json);
+          }
+          if (done) break;
+        }
+      }
+
+      // flush trailing block if the stream ended without a blank line
+      if (!done) {
+        buffer += decoder.decode();
+        buffer = buffer.replace(/\r\n/g, "\n");
+        for (const line of buffer.split("\n")) {
+          if (!line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === "[DONE]") continue;
+          try { processChunk(col, JSON.parse(payload)); } catch (err) { if (!(err instanceof SyntaxError)) throw err; }
+        }
+      }
+
+      if (!done) {
+        try { await reader.cancel(); } catch (_) {}
+      } else {
+        try { await reader.cancel(); } catch (_) {}
+      }
+      scheduleAnswerRender(col);
+    } catch (err) {
+      if (err && (err.name === "AbortError" || (signal && signal.aborted))) {
+        setColumnStatus(col, "stopped");
+        return;
+      }
+      const msg = err && err.message ? err.message : String(err);
+      setColumnStatus(col, "error", msg);
+    }
+  }
+
+  async function runColumn(col, opts) {
+    col.startedAt = performance.now();
+    updateColumnMetrics(col);
+    try {
+      await runModel(col, opts);
+    } finally {
+      col.endedAt = performance.now();
+      if (col.status === "streaming") {
+        if (opts.signal.aborted) setColumnStatus(col, "stopped");
+        else setColumnStatus(col, "done");
+      }
+      tickColumn(col, col.endedAt);
+      updateColumnMetrics(col);
+      updateAggregateTokens();
+      maybeFinishRun();
+    }
+  }
+
+  // ---------- run lifecycle ----------
+
+  function updateAggregateTokens() {
+    let total = 0;
+    for (const col of state.columns) total += (col.usage.prompt || 0) + (col.usage.completion || 0);
+    el.statTokens.textContent = String(total);
+  }
+
+  function updateRunStats() {
+    const now = performance.now();
+    if (state.running) {
+      el.statWall.textContent = ((now - state.startedAt) / 1000).toFixed(2) + "s";
+      let doneCount = 0;
+      for (const col of state.columns) {
+        tickColumn(col, now);
+        if (col.status !== "streaming") doneCount++;
+      }
+      el.statProgress.textContent = doneCount + "/" + state.columns.length + " finished";
+    } else {
+      for (const col of state.columns) tickColumn(col, col.endedAt || now);
+    }
+  }
+
+  function startTicker() {
+    stopTicker();
+    state.ticker = setInterval(updateRunStats, 100);
+  }
+
+  function stopTicker() {
+    if (state.ticker) { clearInterval(state.ticker); state.ticker = null; }
+  }
+
+  function maybeFinishRun() {
+    if (!state.running) return;
+    if (state.columns.every((c) => c.status !== "streaming")) {
+      state.running = false;
+      stopTicker();
+      const now = performance.now();
+      el.statWall.textContent = ((now - state.startedAt) / 1000).toFixed(2) + "s";
+      el.statProgress.textContent = "";
+      el.askBtn.disabled = false;
+      el.askBtn.textContent = "Ask";
+      el.stopBtn.disabled = true;
+      updateRunStats();
+    }
+  }
+
+  function clearColumns() {
+    for (const col of state.columns) col.removed = true;
+    state.columns = [];
+    el.columns.replaceChildren();
+    el.empty.hidden = false;
+    el.statPrompt.textContent = "0";
+    el.statWall.textContent = "0.00s";
+    el.statTokens.textContent = "0";
+    el.statProgress.textContent = "";
+    el.stopBtn.disabled = true;
+    el.clearBtn.disabled = true;
+  }
+
+  function stopRun() {
+    if (!state.running) return;
+    for (const ctrl of state.controllers) {
+      try { ctrl.abort(); } catch (_) {}
+    }
+  }
+
+  function startRun() {
+    const question = el.question.value.trim();
+    if (!question) { el.question.focus(); return; }
+    if (state.running) return;
+
+    for (const col of state.columns) col.removed = true;
+    state.columns = [];
+    state.controllers = [];
+    el.columns.replaceChildren();
+    el.empty.hidden = true;
+
+    const runId = ++state.runId;
+    const optsBase = {
+      question,
+      imageDataUrl: state.imageDataUrl,
+      apiKey: el.apiKey.value.trim(),
+      maxEdge: el.maxEdge.value,
+    };
+
+    state.startedAt = performance.now();
+    state.running = true;
+    state.promptChars = question.length;
+    el.statPrompt.textContent = question.length + " ch";
+    el.statWall.textContent = "0.00s";
+    el.statTokens.textContent = "0";
+    el.statProgress.textContent = "0/3 finished";
+    el.askBtn.disabled = true;
+    el.askBtn.textContent = "Asking…";
+    el.stopBtn.disabled = false;
+    el.clearBtn.disabled = false;
+
+    for (const model of MODEL_IDS) {
+      const col = buildColumn(model);
+      col.startedAt = performance.now();
+      state.columns.push(col);
+      el.columns.append(col.root);
+      const ctrl = new AbortController();
+      state.controllers.push(ctrl);
+      const opts = Object.assign({}, optsBase, { signal: ctrl.signal });
+      runColumn(col, opts).then(() => {
+        if (runId !== state.runId) return;
+      });
+    }
+    startTicker();
+  }
+
+  // ---------- events ----------
+
+  el.composer.addEventListener("submit", (e) => {
+    e.preventDefault();
+    startRun();
+  });
+
+  el.question.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault();
+      startRun();
+    }
+  });
+
+  el.stopBtn.addEventListener("click", stopRun);
+
+  el.clearBtn.addEventListener("click", () => {
+    stopRun();
+    state.runId++;
+    state.running = false;
+    stopTicker();
+    el.askBtn.disabled = false;
+    el.askBtn.textContent = "Ask";
+    clearColumns();
+  });
+
+  loadModels();
+  updateRunStats();
+})();
+</script>
+</body>
+</html>
