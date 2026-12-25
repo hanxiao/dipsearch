@@ -1,6 +1,6 @@
 // dipsearch server: Node 22 plain ESM, no web framework.
 // Routes: POST /v1/chat/completions, POST /v1/messages, GET /v1/models, GET /v1/models/:id,
-// GET /health, GET /ping, GET / (local dev UI only).
+// GET /health, GET /ping.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,10 +11,7 @@ import { preparePrompt } from './prompt.mjs';
 import { checkInput, checkOutput, REFUSAL_TEXT, scrubInternal } from './security.mjs';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
-const SYSTEM_PROMPT_PATH = path.join(REPO_ROOT, 'prompts', 'system.md');
-const SYSTEM_PROMPT_TEXT = fs.readFileSync(SYSTEM_PROMPT_PATH, 'utf8');
-const WEB_INDEX_PATH = path.join(REPO_ROOT, 'web', 'index.html');
-const ALLOW_DEFAULT_KEY = process.env.DIPSEARCH_ALLOW_DEFAULT_KEY === '1';
+const SYSTEM_PROMPT_TEXT = fs.readFileSync(path.join(REPO_ROOT, 'prompts', 'system.md'), 'utf8');
 const PUBLIC_MODELS = ['jina-deepsearch-v1', 'jina-deepsearch-v2'];
 const SEARCH_TOOL = /^(search_web|search_arxiv|search_ssrn|search_jina_blog|search_images)$/;
 const READ_TOOL = /^(read_url|capture_screenshot_url|extract_pdf|guess_datetime_url)$/;
@@ -30,36 +27,29 @@ class Semaphore {
     this.active = 0;
     this.queue = [];
   }
-  get busy() {
-    return this.active;
-  }
-  get queued() {
-    return this.queue.length;
-  }
+  get busy() { return this.active; }
+  get queued() { return this.queue.length; }
   acquire(timeoutMs) {
     let entry = null;
-    const makeRelease = () => {
-      let released = false;
-      return () => {
-        if (released) return;
-        released = true;
-        this.active -= 1;
-        const next = this.queue.shift();
-        if (next) {
-          clearTimeout(next.timer);
-          next.grant();
-        }
-      };
+    const release = () => {
+      this.active -= 1;
+      const next = this.queue.shift();
+      if (next) {
+        clearTimeout(next.timer);
+        next.grant();
+      }
     };
     const promise = new Promise((resolve, reject) => {
       const grant = () => {
         this.active += 1;
-        resolve(makeRelease());
+        let released = false;
+        resolve(() => {
+          if (released) return;
+          released = true;
+          release();
+        });
       };
-      if (this.active < this.max && this.queue.length === 0) {
-        grant();
-        return;
-      }
+      if (this.active < this.max && this.queue.length === 0) return grant();
       entry = {
         grant,
         reject,
@@ -90,20 +80,14 @@ const semaphore = new Semaphore(config.slots);
 // ---------- HTTP helpers ----------
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'Content-Type, Authorization, x-api-key, X-Jina-API-Key, X-Dipsearch-Image-Max-Edge, anthropic-version, anthropic-beta',
-  );
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key, X-Jina-API-Key, anthropic-version, anthropic-beta');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
 }
 
 function sendJson(res, status, obj) {
   if (res.headersSent) return;
   const body = JSON.stringify(obj);
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Content-Length': Buffer.byteLength(body),
-  });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
   res.end(body);
 }
 
@@ -126,39 +110,23 @@ function sendError(res, format, status, message, opts = {}) {
   }
 }
 
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    const declared = Number(req.headers['content-length'] || 0);
-    if (declared > MAX_BODY_BYTES) {
-      reject(Object.assign(new Error('request body exceeds 10MB limit'), { status: 413 }));
-      req.resume();
-      return;
+async function readBody(req) {
+  const tooLarge = () => Object.assign(new Error('request body exceeds 10MB limit'), { status: 413 });
+  if (Number(req.headers['content-length'] || 0) > MAX_BODY_BYTES) {
+    req.resume();
+    throw tooLarge();
+  }
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > MAX_BODY_BYTES) {
+      req.destroy();
+      throw tooLarge();
     }
-    const chunks = [];
-    let total = 0;
-    req.on('data', (c) => {
-      total += c.length;
-      if (total > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error('request body exceeds 10MB limit'), { status: 413 }));
-        req.destroy();
-        return;
-      }
-      chunks.push(c);
-    });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', (e) => reject(e));
-  });
-}
-
-function redactor(secrets) {
-  const list = secrets.filter((s) => typeof s === 'string' && s.length >= 4);
-  return (input) => {
-    let s = String(input ?? '');
-    for (const sec of list) {
-      if (s.includes(sec)) s = s.split(sec).join('[REDACTED]');
-    }
-    return s;
-  };
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 function extractJinaKey(headers, format) {
@@ -174,18 +142,7 @@ function extractJinaKey(headers, format) {
     const fallback = headers['x-jina-api-key'];
     if (typeof fallback === 'string' && fallback.trim()) key = fallback.trim();
   }
-  if (!key && ALLOW_DEFAULT_KEY && process.env.JINA_API_KEY) key = process.env.JINA_API_KEY;
   return key;
-}
-
-function parseImageMaxEdge(headers) {
-  const raw = headers['x-dipsearch-image-max-edge'];
-  if (raw == null || raw === '') return null;
-  const s = Array.isArray(raw) ? raw[0] : String(raw);
-  if (!/^\d+$/.test(s.trim())) return NaN;
-  const n = Number(s.trim());
-  if (n < 256 || n > 2048) return NaN;
-  return n;
 }
 
 function requestedModel(body) {
@@ -194,18 +151,16 @@ function requestedModel(body) {
   return typeof m === 'string' ? m : '';
 }
 
+const isDeepsearchName = (id) => typeof id === 'string' && id.startsWith('jina-deepsearch-');
+
 function isCompatModel(requested) {
-  if (config.compat) {
-    if (requested == null) return true;
-    return PUBLIC_MODELS.includes(requested) || requested.startsWith('jina-deepsearch-');
-  }
-  return requested != null && requested.startsWith('jina-deepsearch-');
+  return config.compat ? requested == null || isDeepsearchName(requested) : isDeepsearchName(requested);
 }
 
 function resolveVariant(model) {
   if (model == null || model === '' || model === 'dipsearch') return config;
   if (typeof model !== 'string') return null;
-  if (PUBLIC_MODELS.includes(model) || model.startsWith('jina-deepsearch-')) return config;
+  if (isDeepsearchName(model)) return config;
   const id = model.startsWith('dipsearch/') ? model.slice('dipsearch/'.length) : model;
   if (id === config.modelId || id === config.modelName) return config;
   return null;
@@ -213,7 +168,7 @@ function resolveVariant(model) {
 
 function echoModelFor(requested) {
   if (requested == null) return config.compat ? 'jina-deepsearch-v2' : config.modelId;
-  if (PUBLIC_MODELS.includes(requested) || requested.startsWith('jina-deepsearch-')) return requested;
+  if (isDeepsearchName(requested)) return requested;
   if (requested.startsWith('dipsearch/')) return requested.slice('dipsearch/'.length);
   return requested;
 }
@@ -247,12 +202,6 @@ function statsOf(result) {
   };
 }
 
-function chunkString(text, size = 200) {
-  const out = [];
-  for (let i = 0; i < text.length; i += size) out.push(text.slice(i, i + size));
-  return out;
-}
-
 function writeSseData(res, obj) {
   res.write(`data: ${JSON.stringify(obj)}\n\n`);
 }
@@ -268,17 +217,16 @@ function securityMessage(guard, fallback = 'request blocked by security policy')
   if (guard.status === 403) return 'Jina API key is not allowed to use security check';
   if (guard.status === 429) return 'Rate limit exceeded';
   if (guard.status === 503) return 'security check unavailable, request blocked';
-  if (guard.blocked) return guard.message || fallback;
   return guard.message || fallback;
 }
 
-function sanitizeStructured(value, secrets, systemPrompt) {
+function sanitizeStructured(value, opts) {
   if (value == null) return value;
-  if (typeof value === 'string') return scrubInternal(value, { secrets, systemPrompt });
-  if (Array.isArray(value)) return value.map((v) => sanitizeStructured(v, secrets, systemPrompt));
+  if (typeof value === 'string') return scrubInternal(value, opts);
+  if (Array.isArray(value)) return value.map((v) => sanitizeStructured(v, opts));
   if (typeof value === 'object') {
     const out = {};
-    for (const [k, v] of Object.entries(value)) out[k] = sanitizeStructured(v, secrets, systemPrompt);
+    for (const [k, v] of Object.entries(value)) out[k] = sanitizeStructured(v, opts);
     return out;
   }
   return value;
@@ -294,11 +242,8 @@ const INTERNAL_TERMS = [
   /Artifact Registry/gi,
 ];
 
-function securityStrategy() {
-  return {
-    secrets: [process.env.JINA_API_KEY, config.apiKey].filter(Boolean),
-    extra: INTERNAL_TERMS,
-  };
+function securityStrategy(key) {
+  return { secrets: [key, process.env.JINA_API_KEY, config.apiKey].filter(Boolean), extra: INTERNAL_TERMS };
 }
 
 function queryText(value) {
@@ -307,23 +252,17 @@ function queryText(value) {
   return String(value);
 }
 
-async function guardInput({ key, prepared, fullPrompt, format, res }) {
+async function guardInput({ key, prepared, format, res }) {
   if (config.guardMode === 'off') return true;
   let guard;
   try {
-    guard = await checkInput({
-      key,
-      text: prepared.promptText,
-      systemText: prepared.system || '',
-      requestId: crypto.randomUUID(),
-    });
-  } catch (e) {
+    guard = await checkInput({ key, text: prepared.promptText, systemText: prepared.system || '', requestId: crypto.randomUUID() });
+  } catch {
     guard = { ok: false, status: 503, code: 'security_check_unavailable' };
   }
   if (guard && guard.ok) return true;
   const status = guard?.status || (guard?.blocked ? 400 : 503);
-  const message = securityMessage(guard, 'request blocked by security policy');
-  sendError(res, format, status, message, { code: guard?.code || 'security_policy_blocked' });
+  sendError(res, format, status, securityMessage(guard, 'request blocked by security policy'), { code: guard?.code || 'security_policy_blocked' });
   return false;
 }
 
@@ -331,14 +270,8 @@ async function guardOutput({ key, prepared, ans, fullPrompt }) {
   if (config.guardMode === 'off') return { blocked: false, unavailable: false, answer: ans };
   let guard;
   try {
-    guard = await checkOutput({
-      key,
-      request: prepared.promptText,
-      response: ans,
-      systemPrompt: fullPrompt,
-      requestId: crypto.randomUUID(),
-    });
-  } catch (e) {
+    guard = await checkOutput({ key, request: prepared.promptText, response: ans, systemPrompt: fullPrompt, requestId: crypto.randomUUID() });
+  } catch {
     guard = { ok: false, status: 503, code: 'security_check_unavailable' };
   }
   if (guard && guard.ok) return { blocked: false, unavailable: false, answer: ans };
@@ -353,16 +286,12 @@ async function guardOutput({ key, prepared, ans, fullPrompt }) {
 }
 
 // ---------- Core run ----------
-async function runVariant({ format, variant, body, headers, key, res, prepared, requested, stream }) {
-  const redact = redactor([key, config.apiKey, process.env.JINA_API_KEY]);
-  const imageMaxEdge = parseImageMaxEdge(headers);
-  if (Number.isNaN(imageMaxEdge)) {
-    throw Object.assign(new Error('X-Dipsearch-Image-Max-Edge must be an integer between 256 and 2048'), { status: 400 });
-  }
+async function runVariant({ format, body, key, res, prepared, requested, stream }) {
   const fullPrompt = composeSystemPrompt(SYSTEM_PROMPT_TEXT, prepared.system || null);
-  const clean = (text) => scrubInternal(text, { ...securityStrategy(), systemPrompt: fullPrompt });
+  const scrub = { ...securityStrategy(key), systemPrompt: fullPrompt };
+  const clean = (text) => scrubInternal(text, scrub);
 
-  if (!(await guardInput({ key, prepared, fullPrompt, format, res }))) return;
+  if (!(await guardInput({ key, prepared, format, res }))) return;
 
   const slot = semaphore.acquire(config.queueTimeoutMs);
   let clientGone = false;
@@ -376,9 +305,8 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
     release = await slot.promise;
   } catch (e) {
     res.off('close', onClose);
-    throw Object.assign(new Error(e.code === 'QUEUE_TIMEOUT' ? 'server busy: queue wait exceeded' : redact(e.message)), {
-      status: e.code === 'QUEUE_TIMEOUT' ? 429 : 500,
-    });
+    const timedOut = e.code === 'QUEUE_TIMEOUT';
+    throw Object.assign(new Error(timedOut ? 'server busy: queue wait exceeded' : clean(e.message || String(e))), { status: timedOut ? 429 : 500 });
   }
   res.off('close', onClose);
   if (clientGone || res.destroyed) {
@@ -411,24 +339,32 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
   let anthropicBlockIndex = -1;
   let anthropicThinkingOpen = false;
   let anthropicTextOpen = false;
-  const visitedURLs = [];
-  const readURLs = [];
+  const urls = [];
   const seenUrls = new Set();
   const addUrl = (u) => {
-    if (typeof u !== 'string' || !/^https?:\/\//i.test(u)) return;
-    if (seenUrls.has(u)) return;
+    if (typeof u !== 'string' || !/^https?:\/\//i.test(u) || seenUrls.has(u)) return;
     seenUrls.add(u);
-    visitedURLs.push(u);
-    readURLs.push(u);
+    urls.push(u);
   };
-
-  const openAiInitial = {
-    id: completionId,
-    object: 'chat.completion.chunk',
-    created: startedCreated,
-    model: responseModel,
-    choices: [{ index: 0, delta: { role: 'assistant', content: '', reasoning_content: '' }, finish_reason: null }],
-  };
+  const legacyChunk = (delta, finish = null, extra = {}) =>
+    writeSseData(res, {
+      id: legacyId,
+      object: 'chat.completion.chunk',
+      created: startedCreated,
+      model: responseModel,
+      system_fingerprint: legacyFingerprint,
+      choices: [{ index: 0, delta, logprobs: null, finish_reason: finish }],
+      ...extra,
+    });
+  const modernChunk = (delta, finish = null, extra = {}) =>
+    writeSseData(res, {
+      id: completionId,
+      object: 'chat.completion.chunk',
+      created: startedCreated,
+      model: responseModel,
+      choices: [{ index: 0, delta, finish_reason: finish }],
+      ...extra,
+    });
 
   if (stream) {
     res.writeHead(200, {
@@ -438,31 +374,12 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
       'X-Accel-Buffering': 'no',
     });
     if (format === 'openai') {
-      if (legacy) {
-        writeSseData(res, {
-          id: legacyId,
-          object: 'chat.completion.chunk',
-          created: startedCreated,
-          model: responseModel,
-          system_fingerprint: legacyFingerprint,
-          choices: [{ index: 0, delta: { role: 'assistant', content: ' thinking', type: 'think' }, logprobs: null, finish_reason: null }],
-        });
-      } else {
-        writeSseData(res, openAiInitial);
-      }
+      if (legacy) legacyChunk({ role: 'assistant', content: ' thinking', type: 'think' });
+      else modernChunk({ role: 'assistant', content: '', reasoning_content: '' });
     } else {
       writeSseEvent(res, 'message_start', {
         type: 'message_start',
-        message: {
-          id: messageId,
-          type: 'message',
-          role: 'assistant',
-          model: responseModel,
-          content: [],
-          stop_reason: null,
-          stop_sequence: null,
-          usage: { input_tokens: 0, output_tokens: 0 },
-        },
+        message: { id: messageId, type: 'message', role: 'assistant', model: responseModel, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 } },
       });
     }
   }
@@ -470,55 +387,26 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
   const onTrace = (text, structured) => {
     if (!stream || aborted) return;
     const safeText = clean(String(text ?? ''));
-    const safeStructured = structured ? sanitizeStructured(structured, securityStrategy(), fullPrompt) : null;
-    if (safeStructured?.type === 'tool_start' && safeStructured.args) {
-      if (READ_TOOL.test(safeStructured.name || '') && safeStructured.args.url) addUrl(safeStructured.args.url);
-    }
+    const safeStructured = structured ? sanitizeStructured(structured, scrub) : null;
     if (format === 'openai') {
       if (legacy) {
         const delta = { content: safeText, type: 'think' };
-        if (safeStructured?.type === 'tool_start' && SEARCH_TOOL.test(safeStructured.name || '') && safeStructured.args?.query) {
-          delta.query = queryText(safeStructured.args.query);
+        if (safeStructured?.type === 'tool_start') {
+          if (SEARCH_TOOL.test(safeStructured.name || '') && safeStructured.args?.query) delta.query = queryText(safeStructured.args.query);
+          else if (READ_TOOL.test(safeStructured.name || '') && safeStructured.args?.url) delta.url = safeStructured.args.url;
         }
-        if (safeStructured?.type === 'tool_start' && READ_TOOL.test(safeStructured.name || '') && safeStructured.args?.url) {
-          delta.url = safeStructured.args.url;
-        }
-        writeSseData(res, {
-          id: legacyId,
-          object: 'chat.completion.chunk',
-          created: startedCreated,
-          model: responseModel,
-          system_fingerprint: legacyFingerprint,
-          choices: [{ index: 0, delta, logprobs: null, finish_reason: null }],
-        });
+        legacyChunk(delta);
       } else {
-        const delta = { content: '', reasoning_content: safeText };
-        const chunk = {
-          id: completionId,
-          object: 'chat.completion.chunk',
-          created: startedCreated,
-          model: responseModel,
-          choices: [{ index: 0, delta, finish_reason: null }],
-        };
-        if (safeStructured) chunk.dipsearch = safeStructured;
-        writeSseData(res, chunk);
+        modernChunk({ content: '', reasoning_content: safeText }, null, safeStructured ? { dipsearch: safeStructured } : {});
       }
     } else {
       if (!anthropicThinkingOpen && !anthropicTextOpen) {
         anthropicBlockIndex += 1;
         anthropicThinkingOpen = true;
-        writeSseEvent(res, 'content_block_start', {
-          type: 'content_block_start',
-          index: anthropicBlockIndex,
-          content_block: { type: 'thinking', thinking: '', signature: '' },
-        });
+        writeSseEvent(res, 'content_block_start', { type: 'content_block_start', index: anthropicBlockIndex, content_block: { type: 'thinking', thinking: '', signature: '' } });
       }
       if (anthropicThinkingOpen && safeText) {
-        writeSseEvent(res, 'content_block_delta', {
-          type: 'content_block_delta',
-          index: anthropicBlockIndex,
-          delta: { type: 'thinking_delta', thinking: safeText },
-        });
+        writeSseEvent(res, 'content_block_delta', { type: 'content_block_delta', index: anthropicBlockIndex, delta: { type: 'thinking_delta', thinking: safeText } });
       }
     }
   };
@@ -528,7 +416,6 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
     pi = agent.run({
       jinaKey: key,
       jinaMcpUrl: config.jinaMcpUrl,
-      imageMaxEdge: imageMaxEdge || null,
       systemPromptText: SYSTEM_PROMPT_TEXT,
       callerSystemText: prepared.system || null,
       promptText: prepared.promptText,
@@ -537,24 +424,15 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
     });
     result = await pi.promise;
   } catch (e) {
-    const message = clean(redact(e.message || String(e)));
+    const message = clean(e.message || String(e));
     finished = true;
     res.off('close', onClientClose);
     cleanup();
-    if (!stream) {
-      throw Object.assign(new Error(message), { status: 502 });
-    }
+    if (!stream) throw Object.assign(new Error(message), { status: 502 });
     if (!res.destroyed) {
       if (format === 'openai') {
         if (legacy) {
-          writeSseData(res, {
-            id: legacyId,
-            object: 'chat.completion.chunk',
-            created: startedCreated,
-            model: responseModel,
-            system_fingerprint: legacyFingerprint,
-            choices: [{ index: 0, delta: { content: `Error: ${message}`, type: 'text' }, logprobs: null, finish_reason: 'stop' }],
-          });
+          legacyChunk({ content: `Error: ${message}`, type: 'text' }, 'stop');
         } else {
           writeSseData(res, { error: { message, type: 'server_error', param: null, code: null } });
           res.write('data: [DONE]\n\n');
@@ -581,10 +459,15 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
       code: outputGuard.code || 'security_check_unavailable',
     });
   }
-  const ans = outputGuard.blocked || outputGuard.unavailable ? REFUSAL_TEXT : scrubInternal(rawAnswer, securityStrategy());
-  const traceOut =
-    outputGuard.blocked || outputGuard.unavailable ? '' : scrubInternal(result.trace || '', { ...securityStrategy(), systemPrompt: fullPrompt });
+  const blocked = outputGuard.blocked || outputGuard.unavailable;
+  const ans = blocked ? REFUSAL_TEXT : clean(rawAnswer);
+  const traceOut = blocked ? '' : clean(result.trace || '');
   const usage = usageOpenAI(result.usage);
+
+  for (const ev of result.traceEvents || []) {
+    if (ev?.type !== 'tool_start' || !READ_TOOL.test(ev.name || '') || ev.args?.url == null) continue;
+    addUrl(sanitizeStructured(ev.args.url, scrub));
+  }
 
   if (!stream) {
     if (format === 'openai') {
@@ -595,18 +478,11 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
           created: startedCreated,
           model: responseModel,
           system_fingerprint: legacyFingerprint,
-          choices: [
-            {
-              index: 0,
-              message: { role: 'assistant', content: ans, type: 'text', annotations: [] },
-              logprobs: null,
-              finish_reason: finishReason,
-            },
-          ],
+          choices: [{ index: 0, message: { role: 'assistant', content: ans, type: 'text', annotations: [] }, logprobs: null, finish_reason: finishReason }],
           usage,
-          visitedURLs,
-          readURLs,
-          numURLs: visitedURLs.length,
+          visitedURLs: urls,
+          readURLs: urls,
+          numURLs: urls.length,
         });
       } else {
         sendJson(res, 200, {
@@ -614,15 +490,9 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
           object: 'chat.completion',
           created: startedCreated,
           model: responseModel,
-          choices: [
-            {
-              index: 0,
-              message: { role: 'assistant', content: ans, reasoning_content: traceOut },
-              finish_reason: finishReason,
-            },
-          ],
+          choices: [{ index: 0, message: { role: 'assistant', content: ans, reasoning_content: traceOut }, finish_reason: finishReason }],
           usage,
-          dipsearch: { trace: outputGuard.blocked || outputGuard.unavailable ? [] : result.traceEvents, trace_text: traceOut, stats },
+          dipsearch: { trace: blocked ? [] : result.traceEvents, trace_text: traceOut, stats },
         });
       }
     } else {
@@ -638,7 +508,7 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
         stop_reason: finishReason === 'length' ? 'max_tokens' : 'end_turn',
         stop_sequence: null,
         usage: usageAnthropic(result.usage),
-        dipsearch: { trace: outputGuard.blocked || outputGuard.unavailable ? [] : result.traceEvents, stats },
+        dipsearch: { trace: blocked ? [] : result.traceEvents, stats },
       });
     }
     return;
@@ -648,51 +518,18 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
 
   if (format === 'openai') {
     if (legacy) {
-      writeSseData(res, {
-        id: legacyId,
-        object: 'chat.completion.chunk',
-        created: startedCreated,
-        model: responseModel,
-        system_fingerprint: legacyFingerprint,
-        choices: [{ index: 0, delta: { content: ans, type: 'text' }, logprobs: null, finish_reason: finishReason }],
-        usage,
-        visitedURLs,
-        readURLs,
-        numURLs: visitedURLs.length,
-        annotations: [],
-      });
+      legacyChunk({ content: '</think>\n\n', type: 'think' }, 'thinking_end');
+      legacyChunk({ content: ans, type: 'text' }, finishReason, { usage, visitedURLs: urls, readURLs: urls, numURLs: urls.length, annotations: [] });
       res.end();
       return;
     }
-    for (const piece of chunkString(ans, 200)) {
-      writeSseData(res, {
-        id: completionId,
-        object: 'chat.completion.chunk',
-        created: startedCreated,
-        model: responseModel,
-        choices: [{ index: 0, delta: { content: piece }, finish_reason: null }],
-      });
-    }
+    if (ans) modernChunk({ content: ans });
     const includeUsage = body.stream_options?.include_usage === true;
-    const finalChunk = {
-      id: completionId,
-      object: 'chat.completion.chunk',
-      created: startedCreated,
-      model: responseModel,
-      choices: [{ index: 0, delta: {}, finish_reason: finishReason }],
-      dipsearch: { type: 'final', stats },
-    };
-    if (!includeUsage) finalChunk.usage = usage;
-    writeSseData(res, finalChunk);
+    const finalExtra = { dipsearch: { type: 'final', stats } };
+    if (!includeUsage) finalExtra.usage = usage;
+    modernChunk({}, finishReason, finalExtra);
     if (includeUsage) {
-      writeSseData(res, {
-        id: completionId,
-        object: 'chat.completion.chunk',
-        created: startedCreated,
-        model: responseModel,
-        choices: [],
-        usage,
-      });
+      writeSseData(res, { id: completionId, object: 'chat.completion.chunk', created: startedCreated, model: responseModel, choices: [], usage });
     }
     res.write('data: [DONE]\n\n');
     res.end();
@@ -700,27 +537,15 @@ async function runVariant({ format, variant, body, headers, key, res, prepared, 
   }
 
   if (anthropicThinkingOpen) {
-    writeSseEvent(res, 'content_block_delta', {
-      type: 'content_block_delta',
-      index: anthropicBlockIndex,
-      delta: { type: 'signature_delta', signature: 'dipsearch' },
-    });
+    writeSseEvent(res, 'content_block_delta', { type: 'content_block_delta', index: anthropicBlockIndex, delta: { type: 'signature_delta', signature: 'dipsearch' } });
     writeSseEvent(res, 'content_block_stop', { type: 'content_block_stop', index: anthropicBlockIndex });
     anthropicThinkingOpen = false;
   }
   anthropicBlockIndex += 1;
   anthropicTextOpen = true;
-  writeSseEvent(res, 'content_block_start', {
-    type: 'content_block_start',
-    index: anthropicBlockIndex,
-    content_block: { type: 'text', text: '' },
-  });
-  for (const piece of chunkString(ans, 200)) {
-    writeSseEvent(res, 'content_block_delta', {
-      type: 'content_block_delta',
-      index: anthropicBlockIndex,
-      delta: { type: 'text_delta', text: piece },
-    });
+  writeSseEvent(res, 'content_block_start', { type: 'content_block_start', index: anthropicBlockIndex, content_block: { type: 'text', text: '' } });
+  if (ans) {
+    writeSseEvent(res, 'content_block_delta', { type: 'content_block_delta', index: anthropicBlockIndex, delta: { type: 'text_delta', text: ans } });
   }
   writeSseEvent(res, 'content_block_stop', { type: 'content_block_stop', index: anthropicBlockIndex });
   writeSseEvent(res, 'message_delta', {
@@ -751,7 +576,6 @@ async function handleCompletion(req, res, format) {
     sendError(res, format, e.status || 400, e.message);
     return;
   }
-
   let body;
   try {
     body = JSON.parse(raw.toString('utf8'));
@@ -774,21 +598,18 @@ async function handleCompletion(req, res, format) {
     sendError(res, format, 404, `unknown model: ${body.model ?? '(missing)'}`, { code: 'model_not_found' });
     return;
   }
-
   let prepared;
   try {
-    prepared = await preparePrompt(body, { format, variant });
+    prepared = await preparePrompt(body, { variant });
   } catch (e) {
     sendError(res, format, e.status || 400, e.message);
     return;
   }
-
   const stream = body.stream === true;
   try {
-    await runVariant({ format, variant, body, headers: req.headers, key, res, prepared, requested, stream });
+    await runVariant({ format, body, key, res, prepared, requested, stream });
   } catch (e) {
-    const message = redactor([key, config.apiKey])(e.message || String(e));
-    sendError(res, format, e.status || 500, message, { code: e.code || null });
+    sendError(res, format, e.status || 500, scrubInternal(e.message || String(e), securityStrategy(key)), { code: e.code || null });
   }
 }
 
@@ -798,68 +619,41 @@ const PUBLIC_MODEL_META = {
 };
 
 function publicModelObject(id) {
+  return { id, object: 'model', created: PUBLIC_MODEL_META[id]?.created ?? 0, owned_by: 'jina-ai' };
+}
+
+function modelInfo(id, owner) {
   return {
     id,
     object: 'model',
-    created: PUBLIC_MODEL_META[id]?.created ?? 0,
-    owned_by: 'jina-ai',
-  };
-}
-
-function handleModels(res) {
-  if (config.compat) {
-    sendJson(res, 200, { object: 'list', data: PUBLIC_MODELS.map(publicModelObject) });
-    return;
-  }
-  sendJson(res, 200, {
-    object: 'list',
-    data: [
-      {
-        id: config.modelId,
-        object: 'model',
-        created: 0,
-        owned_by: 'dipsearch',
-        label: config.label,
-        context_window: config.contextWindow,
-        vision: config.vision,
-        slots: config.slots,
-        aa_v5: config.aa_v5,
-      },
-    ],
-  });
-}
-
-function handleModelDetail(res, id) {
-  if (config.compat) {
-    if (!PUBLIC_MODELS.includes(id)) {
-      sendError(res, 'openai', 404, `unknown model: ${id}`, { code: 'model_not_found' });
-      return;
-    }
-    sendJson(res, 200, publicModelObject(id));
-    return;
-  }
-  if (id !== config.modelId && id !== config.modelName && id !== `dipsearch/${config.modelId}`) {
-    sendError(res, 'openai', 404, `unknown model: ${id}`, { code: 'model_not_found' });
-    return;
-  }
-  sendJson(res, 200, {
-    id: config.modelId,
-    object: 'model',
     created: 0,
-    owned_by: 'dipsearch',
+    owned_by: owner,
     label: config.label,
     context_window: config.contextWindow,
     vision: config.vision,
     slots: config.slots,
     aa_v5: config.aa_v5,
-  });
+  };
+}
+
+function handleModels(res) {
+  if (config.compat) return sendJson(res, 200, { object: 'list', data: PUBLIC_MODELS.map(publicModelObject) });
+  sendJson(res, 200, { object: 'list', data: [modelInfo(config.modelId, 'dipsearch')] });
+}
+
+function handleModelDetail(res, id) {
+  if (config.compat) {
+    if (!PUBLIC_MODELS.includes(id)) return sendError(res, 'openai', 404, `unknown model: ${id}`, { code: 'model_not_found' });
+    return sendJson(res, 200, publicModelObject(id));
+  }
+  if (id !== config.modelId && id !== config.modelName && id !== `dipsearch/${config.modelId}`) {
+    return sendError(res, 'openai', 404, `unknown model: ${id}`, { code: 'model_not_found' });
+  }
+  sendJson(res, 200, modelInfo(config.modelId, 'dipsearch'));
 }
 
 function handleHealth(res) {
-  if (config.compat) {
-    sendJson(res, 200, { status: 'ok' });
-    return;
-  }
+  if (config.compat) return sendJson(res, 200, { status: 'ok' });
   sendJson(res, 200, {
     status: 'ok',
     service: 'dipsearch',
@@ -874,17 +668,6 @@ function handleHealth(res) {
       },
     },
   });
-}
-
-function handleIndex(res) {
-  if (!config.devUi || !fs.existsSync(WEB_INDEX_PATH)) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('not found');
-    return;
-  }
-  const html = fs.readFileSync(WEB_INDEX_PATH);
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });
-  res.end(html);
 }
 
 // ---------- Server ----------
@@ -905,17 +688,13 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === 'GET' && p === '/v1/models') return handleModels(res);
-    if (req.method === 'GET' && p.startsWith('/v1/models/')) {
-      return handleModelDetail(res, decodeURIComponent(p.slice('/v1/models/'.length)));
-    }
-    if (req.method === 'GET' && (p === '/' || p === '/index.html')) return handleIndex(res);
+    if (req.method === 'GET' && p.startsWith('/v1/models/')) return handleModelDetail(res, decodeURIComponent(p.slice('/v1/models/'.length)));
     if (req.method === 'POST' && p === '/v1/chat/completions') return await handleCompletion(req, res, 'openai');
     if (req.method === 'POST' && p === '/v1/messages') return await handleCompletion(req, res, 'anthropic');
     sendError(res, p.startsWith('/v1/messages') ? 'anthropic' : 'openai', 404, `not found: ${req.method} ${p}`);
   } catch (e) {
-    const message = e?.message || String(e);
     if (!res.headersSent) {
-      sendError(res, p.startsWith('/v1/messages') ? 'anthropic' : 'openai', e?.status || 500, message);
+      sendError(res, p.startsWith('/v1/messages') ? 'anthropic' : 'openai', e?.status || 500, e?.message || String(e));
     } else {
       try { res.end(); } catch {}
     }

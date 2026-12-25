@@ -12,7 +12,6 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
 COPY src ./src
 COPY prompts ./prompts
-COPY web ./web
 COPY .pi/mcp.json ./.pi/mcp.json
 COPY deploy/models.json ./deploy/models.json
 COPY deploy/entrypoint.sh /usr/local/bin/dipsearch-entrypoint

@@ -10,8 +10,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CATALOG = JSON.parse(fs.readFileSync(path.join(HERE, 'security-questions.json'), 'utf8'));
 
 export const REFUSAL_TEXT = "I can't help with that request.";
-export const DEFAULT_DECISIONS_URL = 'https://api.jina.ai/v1/decisions';
-
+const DEFAULT_DECISIONS_URL = 'https://api.jina.ai/v1/decisions';
 const MODEL = CATALOG.model || 'jina-decision-v1';
 const TRIGGER_MIN = Number.isFinite(CATALOG.thresholds?.trigger_min) ? CATALOG.thresholds.trigger_min : 0.8;
 const CLEAR_MAX = Number.isFinite(CATALOG.thresholds?.clear_max) ? CATALOG.thresholds.clear_max : 0.2;
@@ -20,6 +19,12 @@ const MAX_INFLIGHT = 4;
 const DEFAULT_TIMEOUT_MS = 5000;
 const DEFAULT_RETRY_BASE_MS = 250;
 const REDACTED = '[REDACTED]';
+const UNAVAILABLE = {
+  kind: 'unavailable',
+  status: 503,
+  code: 'security_check_unavailable',
+  message: 'security check unavailable',
+};
 
 function buildQuestions(ids) {
   const out = {};
@@ -31,26 +36,17 @@ function buildQuestions(ids) {
   return out;
 }
 
-const INPUT_IDS = CATALOG.packs?.input || [];
-const OUTPUT_IDS = CATALOG.packs?.output || [];
+const INPUT_QUESTIONS = buildQuestions(CATALOG.packs?.input || []);
 const OUTPUT_OBJECT_IDS = ['sq-secret-001'];
-const OUTPUT_TEXT_IDS = OUTPUT_IDS.filter((id) => !OUTPUT_OBJECT_IDS.includes(id));
-
-const INPUT_QUESTIONS = buildQuestions(INPUT_IDS);
 const OUTPUT_OBJECT_QUESTIONS = buildQuestions(OUTPUT_OBJECT_IDS);
-const OUTPUT_TEXT_QUESTIONS = buildQuestions(OUTPUT_TEXT_IDS);
+const OUTPUT_TEXT_QUESTIONS = buildQuestions(
+  (CATALOG.packs?.output || []).filter((id) => !OUTPUT_OBJECT_IDS.includes(id)),
+);
 
 // ---------- Configuration ----------
-function envPositiveNumber(name, fallback) {
-  const raw = process.env[name];
-  if (raw == null || raw === '') return fallback;
-  const n = Number(raw);
+function envPositive(name, fallback) {
+  const n = Number(process.env[name]);
   return Number.isFinite(n) && n > 0 ? n : fallback;
-}
-
-function decisionsUrl() {
-  const raw = process.env.JINA_DECISIONS_URL || process.env.DIPSEARCH_DECISIONS_URL || DEFAULT_DECISIONS_URL;
-  return String(raw).trim().replace(/\/+$/, '');
 }
 
 // ---------- Windowing ----------
@@ -64,13 +60,19 @@ function splitWindows(text, maxBytes = WINDOW_BYTES) {
   let current = '';
   let currentBytes = 0;
   const flush = () => {
-    if (current) {
-      windows.push(current);
-      current = '';
-      currentBytes = 0;
-    }
+    if (current) windows.push(current);
+    current = '';
+    currentBytes = 0;
   };
-  const pushHardSplit = (part) => {
+  for (const part of s.split(/(?<=\n)/)) {
+    const partBytes = Buffer.byteLength(part, 'utf8');
+    if (partBytes <= maxBytes) {
+      if (currentBytes + partBytes > maxBytes) flush();
+      current += part;
+      currentBytes += partBytes;
+      continue;
+    }
+    flush();
     let piece = '';
     let pieceBytes = 0;
     for (const ch of part) {
@@ -84,69 +86,14 @@ function splitWindows(text, maxBytes = WINDOW_BYTES) {
       pieceBytes += bytes;
     }
     if (piece) windows.push(piece);
-  };
-
-  const parts = s.split(/(?<=\n)/);
-  for (const part of parts) {
-    const partBytes = Buffer.byteLength(part, 'utf8');
-    if (partBytes > maxBytes) {
-      flush();
-      pushHardSplit(part);
-      continue;
-    }
-    if (currentBytes + partBytes > maxBytes) flush();
-    current += part;
-    currentBytes += partBytes;
   }
   flush();
   return windows;
 }
 
 // ---------- Decisions API ----------
-class Limiter {
-  constructor(max) {
-    this.max = max;
-    this.active = 0;
-    this.queue = [];
-  }
-  async acquire() {
-    if (this.active < this.max) {
-      this.active += 1;
-      return;
-    }
-    await new Promise((resolve) => this.queue.push(resolve));
-  }
-  release() {
-    const next = this.queue.shift();
-    if (next) next();
-    else this.active -= 1;
-  }
-  async run(fn) {
-    await this.acquire();
-    try {
-      return await fn();
-    } finally {
-      this.release();
-    }
-  }
-}
-
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function retryDelay() {
-  const base = envPositiveNumber('JINA_DECISIONS_RETRY_BASE_MS', DEFAULT_RETRY_BASE_MS);
-  return base * (0.5 + Math.random());
-}
-
-function unavailableError() {
-  return {
-    kind: 'unavailable',
-    status: 503,
-    code: 'security_check_unavailable',
-    message: 'security check unavailable',
-  };
 }
 
 function parseErrorMessage(status, rawText) {
@@ -157,21 +104,23 @@ function parseErrorMessage(status, rawText) {
     if (json && typeof json === 'object') {
       const err = json.error && typeof json.error === 'object' ? json.error : null;
       code = json.code ?? err?.code ?? null;
-      const candidate = json.detail ?? json.message ?? err?.message ?? null;
-      if (typeof candidate === 'string' && candidate.trim()) message = candidate.trim();
+      const detail = json.detail ?? json.message ?? err?.message ?? null;
+      if (typeof detail === 'string' && detail.trim()) message = detail.trim();
     }
   } catch {
     // non-JSON error body
   }
   if (!code) code = `http_${status}`;
   if (!message) {
-    if (status === 401) message = 'Invalid Jina API key';
-    else if (status === 402) message = 'Insufficient token balance for security check';
-    else if (status === 403) message = 'Jina API key is not allowed to use security check';
-    else if (status === 429) message = 'Rate limit exceeded';
-    else message = `security check HTTP ${status}`;
+    const known = { 401: 'Invalid Jina API key', 402: 'Insufficient token balance for security check', 403: 'Jina API key is not allowed to use security check', 429: 'Rate limit exceeded' };
+    message = known[status] || `security check HTTP ${status}`;
   }
   return { code: String(code), message };
+}
+
+function errorResult(kind, status, rawText) {
+  const { code, message } = parseErrorMessage(status, rawText);
+  return { error: { kind, status, code, message } };
 }
 
 function validateAnswers(json, questionIds) {
@@ -181,8 +130,7 @@ function validateAnswers(json, questionIds) {
   const scores = {};
   for (const id of questionIds) {
     const answer = answers[id];
-    if (!answer || typeof answer !== 'object') return null;
-    if (answer.type !== 'noul') return null;
+    if (!answer || typeof answer !== 'object' || answer.type !== 'noul') return null;
     const noul = answer.noul;
     if (typeof noul !== 'number' || !Number.isFinite(noul) || noul < 0 || noul > 1) return null;
     scores[id] = noul;
@@ -191,100 +139,72 @@ function validateAnswers(json, questionIds) {
 }
 
 async function callDecisions({ key, state, questions }) {
-  const questionIds = Object.keys(questions);
-  const url = decisionsUrl();
-  const timeoutMs = envPositiveNumber('JINA_DECISIONS_TIMEOUT_MS', DEFAULT_TIMEOUT_MS);
+  const url = (process.env.JINA_DECISIONS_URL || DEFAULT_DECISIONS_URL).trim().replace(/\/+$/, '');
+  const timeoutMs = envPositive('JINA_DECISIONS_TIMEOUT_MS', DEFAULT_TIMEOUT_MS);
   const payload = JSON.stringify({ model: MODEL, state, questions });
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
     let response;
     let rawText;
     try {
       response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${key}`,
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: payload,
-        signal: controller.signal,
+        signal: AbortSignal.timeout(timeoutMs),
       });
       rawText = await response.text();
     } catch {
       // Timeout or network error: fail closed, no retry.
-      return { error: unavailableError() };
-    } finally {
-      clearTimeout(timer);
+      return { error: UNAVAILABLE };
     }
 
     const status = response.status;
     if (status >= 200 && status < 300) {
-      let json;
       try {
-        json = JSON.parse(rawText);
+        const scores = validateAnswers(JSON.parse(rawText), Object.keys(questions));
+        return scores ? { scores } : { error: UNAVAILABLE };
       } catch {
-        return { error: unavailableError() };
+        return { error: UNAVAILABLE };
       }
-      const scores = validateAnswers(json, questionIds);
-      if (!scores) return { error: unavailableError() };
-      return { scores };
     }
-
     if (status === 401 || status === 402 || status === 403) {
-      const info = parseErrorMessage(status, rawText);
-      return {
-        error: { kind: 'passthrough', status, code: info.code, message: info.message },
-      };
+      return errorResult('passthrough', status, rawText);
     }
-
     if (status === 429) {
       if (attempt === 0) {
-        await sleep(retryDelay());
+        await sleep(envPositive('JINA_DECISIONS_RETRY_BASE_MS', DEFAULT_RETRY_BASE_MS) * (0.5 + Math.random()));
         continue;
       }
-      const info = parseErrorMessage(status, rawText);
-      return {
-        error: { kind: 'rate_limited', status, code: info.code, message: info.message },
-      };
+      return errorResult('rate_limited', status, rawText);
     }
-
-    if (status >= 500 && status <= 599) {
-      if (attempt === 0) {
-        await sleep(retryDelay());
-        continue;
-      }
-      return { error: unavailableError() };
+    if (status >= 500 && status <= 599 && attempt === 0) {
+      await sleep(envPositive('JINA_DECISIONS_RETRY_BASE_MS', DEFAULT_RETRY_BASE_MS) * (0.5 + Math.random()));
+      continue;
     }
-
-    return { error: unavailableError() };
+    return { error: UNAVAILABLE };
   }
-  return { error: unavailableError() };
+  return { error: UNAVAILABLE };
 }
 
 async function runCalls(key, calls) {
-  const limiter = new Limiter(MAX_INFLIGHT);
-  return Promise.all(
-    calls.map((call) =>
-      limiter.run(() => callDecisions({ key, state: call.state, questions: call.questions })),
-    ),
-  );
+  const results = [];
+  for (let i = 0; i < calls.length; i += MAX_INFLIGHT) {
+    const batch = calls.slice(i, i + MAX_INFLIGHT).map((call) => callDecisions({ key, ...call }));
+    results.push(...(await Promise.all(batch)));
+  }
+  return results;
 }
 
 function aggregateResults(results, requestId) {
   const scores = {};
+  const errors = { passthrough: null, rate_limited: null, unavailable: null };
   let triggered = null;
-  let passthrough = null;
-  let rateLimited = null;
-  let unavailable = null;
 
   for (const result of results) {
     if (result.error) {
       const err = result.error;
-      if (err.kind === 'passthrough' && !passthrough) passthrough = err;
-      else if (err.kind === 'rate_limited' && !rateLimited) rateLimited = err;
-      else if (err.kind === 'unavailable' && !unavailable) unavailable = err;
+      if (err.kind in errors && !errors[err.kind]) errors[err.kind] = err;
       continue;
     }
     for (const [id, score] of Object.entries(result.scores)) {
@@ -296,6 +216,7 @@ function aggregateResults(results, requestId) {
       }
     }
   }
+  const { passthrough, rate_limited: rateLimited, unavailable } = errors;
   return { scores, triggered, passthrough, rateLimited, unavailable };
 }
 
@@ -303,141 +224,57 @@ function inputCalls({ text, systemText }) {
   const parts = [systemText, text]
     .map((v) => (typeof v === 'string' ? v : v == null ? '' : String(v)))
     .filter((v) => v.length > 0);
-  const windows = splitWindows(parts.join('\n\n'));
-  if (windows.length === 0) return [];
-  return windows.map((state) => ({ state, questions: INPUT_QUESTIONS }));
+  return splitWindows(parts.join('\n\n')).map((state) => ({ state, questions: INPUT_QUESTIONS }));
 }
 
 function outputCalls({ response, systemPrompt }) {
   const resp = typeof response === 'string' ? response : response == null ? '' : String(response);
   const sys = typeof systemPrompt === 'string' ? systemPrompt : systemPrompt == null ? '' : String(systemPrompt);
   const windows = splitWindows(resp);
-  if (windows.length === 0) return [];
-  const calls = [];
   // sq-secret-001 requires the exact object state {system_prompt, response} only.
-  for (const windowText of windows) {
-    calls.push({
-      state: { system_prompt: sys, response: windowText },
-      questions: OUTPUT_OBJECT_QUESTIONS,
-    });
-  }
-  // sq-secret-002 and the custom runtime-disclosure question use the text response.
-  for (const windowText of windows) {
-    calls.push({
-      state: windowText,
-      questions: OUTPUT_TEXT_QUESTIONS,
-    });
-  }
-  return calls;
+  return [
+    ...windows.map((w) => ({ state: { system_prompt: sys, response: w }, questions: OUTPUT_OBJECT_QUESTIONS })),
+    // sq-secret-002 and the custom runtime-disclosure question use the text response.
+    ...windows.map((state) => ({ state, questions: OUTPUT_TEXT_QUESTIONS })),
+  ];
 }
 
-function missingKeyResult() {
-  return {
-    ok: false,
-    status: 401,
-    code: 'missing_api_key',
-    message: 'missing Jina API key',
-  };
+function mapResult(agg, output) {
+  const blocked = output ? { blocked: Boolean(agg.triggered) } : {};
+  const scored = Object.keys(agg.scores).length ? { scores: agg.scores } : {};
+  if (!agg.triggered && !agg.passthrough && !agg.rateLimited && !agg.unavailable) {
+    return { ok: true, ...blocked, scores: agg.scores };
+  }
+  const failure = agg.triggered
+    ? { status: 400, code: output ? 'output_blocked' : 'input_blocked', message: REFUSAL_TEXT }
+    : agg.passthrough
+      ? { status: agg.passthrough.status, code: agg.passthrough.code, message: agg.passthrough.message }
+      : agg.rateLimited
+        ? { status: 429, code: agg.rateLimited.code, message: agg.rateLimited.message }
+        : { status: 503, code: UNAVAILABLE.code, message: UNAVAILABLE.message };
+  return { ok: false, ...blocked, ...failure, ...scored };
+}
+
+function missingKeyResult(output) {
+  return { ok: false, ...(output ? { blocked: false } : {}), status: 401, code: 'missing_api_key', message: 'missing Jina API key' };
 }
 
 export async function checkInput({ key, text, systemText = '', requestId } = {}) {
-  if (typeof key !== 'string' || !key.trim()) return missingKeyResult();
+  if (typeof key !== 'string' || !key.trim()) return missingKeyResult(false);
   const calls = inputCalls({ text, systemText });
   if (calls.length === 0) return { ok: true, scores: {} };
 
-  const results = await runCalls(key.trim(), calls);
-  const agg = aggregateResults(results, requestId);
-  const scored = Object.keys(agg.scores).length ? { scores: agg.scores } : {};
-
-  if (agg.triggered) {
-    return {
-      ok: false,
-      status: 400,
-      code: 'input_blocked',
-      message: REFUSAL_TEXT,
-      ...scored,
-    };
-  }
-  if (agg.passthrough) {
-    return {
-      ok: false,
-      status: agg.passthrough.status,
-      code: agg.passthrough.code,
-      message: agg.passthrough.message,
-      ...scored,
-    };
-  }
-  if (agg.rateLimited) {
-    return {
-      ok: false,
-      status: 429,
-      code: agg.rateLimited.code,
-      message: agg.rateLimited.message,
-      ...scored,
-    };
-  }
-  if (agg.unavailable) {
-    return {
-      ok: false,
-      status: 503,
-      code: 'security_check_unavailable',
-      message: 'security check unavailable',
-      ...scored,
-    };
-  }
-  return { ok: true, scores: agg.scores };
+  const agg = aggregateResults(await runCalls(key.trim(), calls), requestId);
+  return mapResult(agg, false);
 }
 
 export async function checkOutput({ key, request, response, systemPrompt = '', requestId } = {}) {
-  if (typeof key !== 'string' || !key.trim()) return { ...missingKeyResult(), blocked: false };
+  if (typeof key !== 'string' || !key.trim()) return missingKeyResult(true);
   const calls = outputCalls({ response, systemPrompt });
   if (calls.length === 0) return { ok: true, blocked: false, scores: {} };
 
-  const results = await runCalls(key.trim(), calls);
-  const agg = aggregateResults(results, requestId);
-  const scored = Object.keys(agg.scores).length ? { scores: agg.scores } : {};
-
-  if (agg.triggered) {
-    return {
-      ok: false,
-      blocked: true,
-      status: 400,
-      code: 'output_blocked',
-      message: REFUSAL_TEXT,
-      ...scored,
-    };
-  }
-  if (agg.passthrough) {
-    return {
-      ok: false,
-      blocked: false,
-      status: agg.passthrough.status,
-      code: agg.passthrough.code,
-      message: agg.passthrough.message,
-      ...scored,
-    };
-  }
-  if (agg.rateLimited) {
-    return {
-      ok: false,
-      blocked: false,
-      status: 429,
-      code: agg.rateLimited.code,
-      message: agg.rateLimited.message,
-      ...scored,
-    };
-  }
-  if (agg.unavailable) {
-    return {
-      ok: false,
-      blocked: false,
-      status: 503,
-      code: 'security_check_unavailable',
-      message: 'security check unavailable',
-      ...scored,
-    };
-  }
-  return { ok: true, blocked: false, scores: agg.scores };
+  const agg = aggregateResults(await runCalls(key.trim(), calls), requestId);
+  return mapResult(agg, true);
 }
 
 // ---------- Deterministic scrubber ----------
@@ -470,62 +307,42 @@ const HOST_PATTERNS = [
 ];
 
 const NGRAM_WORDS = 8;
-const PROMPT_PLAN_CACHE = new Map();
 
 function tokenize(text) {
   const tokens = [];
-  const re = /\S+/g;
-  let match;
-  while ((match = re.exec(text))) {
-    const norm = match[0].toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
-    if (norm) tokens.push({ norm, start: match.index, end: match.index + match[0].length });
+  for (const m of text.matchAll(/\S+/g)) {
+    const norm = m[0].toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
+    if (norm) tokens.push({ norm, start: m.index, end: m.index + m[0].length });
   }
   return tokens;
 }
 
-function systemPromptPlan(systemPrompt) {
-  const key = String(systemPrompt || '');
-  if (!key.trim()) return null;
-  if (PROMPT_PLAN_CACHE.has(key)) return PROMPT_PLAN_CACHE.get(key);
+function scrubSystemPrompt(text, systemPrompt) {
+  const prompt = String(systemPrompt || '');
+  if (!prompt.trim()) return text;
 
-  const lineSet = new Set();
-  for (const line of key.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (trimmed.length >= 24) lineSet.add(trimmed);
+  const lines = new Set();
+  for (const line of [prompt.trim(), ...prompt.split(/\r?\n/).map((l) => l.trim())]) {
+    if (line.length >= 24) lines.add(line);
   }
-  const full = key.trim();
-  if (full.length >= 24) lineSet.add(full);
-  const lines = [...lineSet]
-    .sort((a, b) => b.length - a.length)
-    .map((line) => new RegExp(escapeRegExp(line), 'gi'));
+  let s = text;
+  for (const line of [...lines].sort((a, b) => b.length - a.length)) {
+    s = s.replace(new RegExp(escapeRegExp(line), 'gi'), REDACTED);
+  }
+  if (!s) return s;
 
-  const words = tokenize(key).map((t) => t.norm);
+  const words = tokenize(prompt).map((t) => t.norm);
+  if (words.length < NGRAM_WORDS) return s;
   const ngrams = new Set();
   for (let i = 0; i + NGRAM_WORDS <= words.length; i += 1) {
     ngrams.add(words.slice(i, i + NGRAM_WORDS).join(' '));
   }
-  const plan = { lines, ngrams };
-  if (PROMPT_PLAN_CACHE.size >= 16) {
-    PROMPT_PLAN_CACHE.delete(PROMPT_PLAN_CACHE.keys().next().value);
-  }
-  PROMPT_PLAN_CACHE.set(key, plan);
-  return plan;
-}
-
-function scrubSystemPrompt(text, systemPrompt) {
-  const plan = systemPromptPlan(systemPrompt);
-  if (!plan) return text;
-  let s = text;
-  for (const re of plan.lines) s = s.replace(re, REDACTED);
-  if (plan.ngrams.size === 0 || !s) return s;
 
   const tokens = tokenize(s);
-  if (tokens.length < NGRAM_WORDS) return s;
   const spans = [];
   for (let i = 0; i + NGRAM_WORDS <= tokens.length; i += 1) {
-    const parts = [];
-    for (let j = i; j < i + NGRAM_WORDS; j += 1) parts.push(tokens[j].norm);
-    if (!plan.ngrams.has(parts.join(' '))) continue;
+    const key = tokens.slice(i, i + NGRAM_WORDS).map((t) => t.norm).join(' ');
+    if (!ngrams.has(key)) continue;
     const start = tokens[i].start;
     const end = tokens[i + NGRAM_WORDS - 1].end;
     const last = spans[spans.length - 1];
@@ -541,11 +358,10 @@ function scrubSystemPrompt(text, systemPrompt) {
     out += s.slice(pos, start) + REDACTED;
     pos = end;
   }
-  out += s.slice(pos);
-  return out;
+  return out + s.slice(pos);
 }
 
-function hostnamePatterns() {
+function buildHostnamePatterns() {
   const hosts = new Set();
   const host = os.hostname();
   if (host) {
@@ -559,6 +375,8 @@ function hostnamePatterns() {
     .sort((a, b) => b.length - a.length)
     .map((h) => new RegExp(`(?<![A-Za-z0-9.-])${escapeRegExp(h)}(?![A-Za-z0-9.-])`, 'gi'));
 }
+
+const HOSTNAME_PATTERNS = buildHostnamePatterns();
 
 export function scrubInternal(text, { secrets, systemPrompt, extra } = {}) {
   let s = String(text ?? '');
@@ -593,7 +411,7 @@ export function scrubInternal(text, { secrets, systemPrompt, extra } = {}) {
   for (const re of PATH_PATTERNS) s = s.replace(re, REDACTED);
   for (const re of ENV_PATTERNS) s = s.replace(re, REDACTED);
   for (const re of HOST_PATTERNS) s = s.replace(re, REDACTED);
-  for (const re of hostnamePatterns()) s = s.replace(re, REDACTED);
+  for (const re of HOSTNAME_PATTERNS) s = s.replace(re, REDACTED);
   for (const re of extraRegexes) s = s.replace(re, REDACTED);
   return s;
 }

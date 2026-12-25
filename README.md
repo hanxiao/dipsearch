@@ -1,6 +1,6 @@
 <h1 align="center"><img src="assets/logo.svg" width="48" alt=""><br>dipsearch</h1>
 
-a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-DeepResearch) with the 2026.12 stack, reducing from 10,350 to 2,067 LOC.
+a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-DeepResearch) with the 2026.12 stack, reducing from 8,772 to 1,468 LOC.
 <p align="center"><img src="assets/architecture.svg" alt="dipsearch architecture"></p>
 
 ## API
@@ -12,7 +12,6 @@ a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-
 | `GET /v1/models` | active model, or `jina-deepsearch-v1` and `jina-deepsearch-v2` in compat mode |
 | `GET /v1/models/:id` | model detail |
 | `GET /health`, `GET /ping` | Cloud Run and DeepSearch health probes |
-| `GET /` | local test page with `DIPSEARCH_DEV_UI=1` |
 
 Auth uses a Jina API key supplied by the caller through `Authorization: Bearer jina_...`, `x-api-key`, or `X-Jina-API-Key`. The key stays in memory and is sent only to the Jina decisions API and Jina MCP. `model` may be omitted, `dipsearch`, the active model id, or `dipsearch/<id>`.
 
