@@ -151,6 +151,8 @@ function statsOf(result) {
   return {
     duration_ms: result.durationMs,
     tool_calls: result.toolCalls,
+    turns: result.turns,
+    mcp_tool_ms: result.mcpToolMs,
     prompt_tokens: u.input + u.cacheRead + u.cacheWrite,
     completion_tokens: u.output,
     cached_tokens: u.cacheRead,

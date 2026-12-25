@@ -54,7 +54,7 @@ function modelTarget() {
   return { id: process.env.DIPSEARCH_MODEL || 'qwen4-35b-a3b', baseUrl: process.env.DIPSEARCH_BASE_URL, apiKey: process.env.DIPSEARCH_BACKEND_KEY };
 }
 
-async function runModel(target, port, save) {
+async function runModel(target, port, save, resumeResults = []) {
   const base = `http://127.0.0.1:${port}`;
   const env = { ...process.env, DIPSEARCH_MODEL: target.id, DIPSEARCH_BASE_URL: target.baseUrl, DIPSEARCH_BACKEND_KEY: target.apiKey, DIPSEARCH_PORT: String(port), DIPSEARCH_HOST: '127.0.0.1' };
   delete env.JINA_API_KEY;
@@ -67,11 +67,14 @@ async function runModel(target, port, save) {
   try {
     await waitHealth(base);
     const results = new Array(items.length);
+    const doneRows = new Set(resumeResults.filter((r) => r && !r.error && r.answer?.trim() && (!JUDGE || r.judge)).map((r) => r.row));
+    items.forEach((item, i) => { if (doneRows.has(item.row)) results[i] = resumeResults.find((r) => r.row === item.row); });
     let next = 0;
     async function worker() {
       for (;;) {
         const i = next++;
         if (i >= items.length) return;
+        if (results[i]) continue;
         const item = items[i];
         const started = Date.now();
         const result = { row: item.row, reasoning_types: item.reasoning_types, problem: item.problem, gold: item.answer, answer: '', trace: '', stats: null, duration_ms: 0, error: null };
@@ -149,6 +152,11 @@ function median(xs) {
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
+function percentile(xs, p) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))];
+}
 function summarize(results) {
   const answered = results.filter((r) => !r.error && r.answer?.trim());
   const scored = results.filter((r) => r.judge);
@@ -160,7 +168,13 @@ function summarize(results) {
     accuracy_pct: pct(correct / results.length),
     answered_accuracy_pct: pct(mean(scored, (r) => (r.judge.correct ? 1 : 0))), correct,
     median_latency_ms: Math.round(median(answered.map((r) => r.duration_ms)) || 0),
+    p90_latency_ms: Math.round(percentile(answered.map((r) => r.duration_ms), 0.9) || 0),
     mean_latency_ms: Math.round(mean(answered, (r) => r.duration_ms)),
+    timeouts: results.filter((r) => /timeout|aborted/i.test(r.error || '')).length,
+    mean_turns: +mean(answered, (r) => r.stats?.turns || 0).toFixed(2),
+    median_turns: median(answered.map((r) => r.stats?.turns || 0)),
+    mean_mcp_tool_ms: Math.round(mean(answered, (r) => r.stats?.mcp_tool_ms || 0)),
+    mean_llm_wall_ms: Math.round(mean(answered, (r) => (r.duration_ms || 0) - (r.stats?.mcp_tool_ms || 0))),
     mean_tool_calls: +mean(answered, (r) => r.stats?.tool_calls || 0).toFixed(2),
     mean_prompt_tokens: Math.round(mean(answered, (r) => r.stats?.prompt_tokens || 0)),
     mean_completion_tokens: Math.round(mean(answered, (r) => r.stats?.completion_tokens || 0)),
@@ -195,15 +209,17 @@ async function main() {
   };
   let diskModels = {};
   try { diskModels = JSON.parse(fs.readFileSync(OUT_PATH, 'utf8')).models || {}; } catch {}
-  console.log(`\n=== ${target.id}: ${items.length} questions on port ${PORT} ===`);
+  const prior = process.argv.includes('--resume') ? (diskModels[target.id]?.results || []) : [];
+  console.log(`\n=== ${target.id}: ${items.length} questions on port ${PORT}${prior.length ? ` (resume: ${prior.length} prior)` : ''} ===`);
   const write = () => fs.writeFileSync(OUT_PATH, JSON.stringify(output, null, 2));
   const save = (partial) => {
     output.models = { ...diskModels, [target.id]: { summary: summarize(partial), results: partial } };
     write();
   };
-  const results = await runModel(target, PORT, save);
+  const results = await runModel(target, PORT, save, prior);
   await judgeAll(results);
-  diskModels = { ...diskModels, [target.id]: { summary: summarize(results), results } };
+  const ordered = items.map((item) => results.find((r) => r && r.row === item.row)).filter(Boolean);
+  diskModels = { ...diskModels, [target.id]: { summary: summarize(ordered), results: ordered } };
   output.models = diskModels;
   write();
   console.log(JSON.stringify(output.models[target.id].summary, null, 2));

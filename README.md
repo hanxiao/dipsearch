@@ -52,10 +52,11 @@ Input and output guards call the Jina MCP `security_check` tool with the caller 
 | Model | Quant | Vision | Context/slot | AA v5 | FRAMES-mini-8 |
 |---|---|---|---:|---:|---:|
 | **Qwen4-35B-A3B** | UD-IQ4_XS + mmproj + MTP | yes | 40,960 | 25 | **6/8** |
+| Qwen4-35B-A3B Pi070 | UD-IQ4_XS + Pi070 adapter (`--lora`) + mmproj + MTP | yes | 40,960 | 25 | [see report](bench/eval-pi070/REPORT.md) |
 | Muse-Glimmer-1.5-30B | UD-Q4_K_XL + dflash2 | no | 115,968 | 34 | 4/8 |
 | Nanbeige4.3-3B | Q4_K_M + DFlash2 | no | 69,632 | 15 | 2/8 |
 
-FRAMES-mini-8 samples 8 questions from `google/frames-benchmark` with seed 20261224; benchmark scripts, subsets, and raw outputs live in `bench/`.
+FRAMES-mini-8 samples 8 questions from `google/frames-benchmark` with seed 20261224; benchmark scripts, subsets, and raw outputs live in `bench/`. `qwen4-35b-a3b-pi070` is an optional L4 variant, not the default: on a paired 24-question L4 run it was 29% faster at the median with 31% fewer completion tokens but scored 36/48 vs 39/48 and timed out 7 vs 4 times against `qwen4-35b-a3b`. Set `DIPSEARCH_PROVISIONING=STANDARD` on `deploy/up.sh` to avoid Spot preemption for long runs.
 
 ## Deploy
 

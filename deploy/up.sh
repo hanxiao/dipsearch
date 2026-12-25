@@ -18,6 +18,7 @@ READY_TIMEOUT="${READY_TIMEOUT:-1800}"
 FIREWALL_RULE="dipsearch-llm-8080"
 NETWORK_TAG="dipsearch-llm"
 MODEL="${1:-${MODEL:-$(jq -r '.defaultModel' "$DEPLOY/models.json")}}"
+PROVISIONING="${DIPSEARCH_PROVISIONING:-SPOT}"
 
 if ! jq -e --arg id "$MODEL" '.variants[$id]' "$DEPLOY/models.json" >/dev/null; then
   echo "unknown model: $MODEL (available: $(jq -r '.variants | keys | join(", ")' "$DEPLOY/models.json"))" >&2
@@ -91,11 +92,18 @@ if instance_exists "$VM_NAME"; then
   fi
   echo "reuse $VM_NAME"
 else
-  echo "create $VM_NAME ($MODEL, $GPU) in $ZONE"
+  PROV_ARGS=()
+  if [ "$PROVISIONING" = "SPOT" ]; then
+    PROV_ARGS=(--provisioning-model=SPOT --instance-termination-action=DELETE --no-restart-on-failure)
+  elif [ "$PROVISIONING" != "STANDARD" ]; then
+    echo "DIPSEARCH_PROVISIONING must be SPOT or STANDARD (got: $PROVISIONING)" >&2
+    exit 1
+  fi
+  echo "create $VM_NAME ($MODEL, $GPU, $PROVISIONING) in $ZONE"
   "${GC[@]}" compute instances create "$VM_NAME" \
     --zone="$ZONE" \
     --machine-type="$MACHINE" \
-    --provisioning-model=SPOT --instance-termination-action=DELETE --no-restart-on-failure \
+    ${PROV_ARGS[@]+"${PROV_ARGS[@]}"} \
     --image-family="$IMAGE_FAMILY" --image-project="$IMAGE_PROJECT" \
     --boot-disk-size=250GB --boot-disk-type="$DISK_TYPE" \
     --maintenance-policy=TERMINATE --scopes=cloud-platform \

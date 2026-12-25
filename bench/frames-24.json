@@ -1,0 +1,153 @@
+{
+  "dataset": "google/frames-benchmark",
+  "file": "test.tsv",
+  "seed": 20261225,
+  "n": 24,
+  "items": [
+    {
+      "row": 52,
+      "reasoning_types": "Temporal reasoning",
+      "problem": "Was the person who served as president of the Scottish National Party from 1987 to 2005 alive when the party was founded?",
+      "answer": "Yes"
+    },
+    {
+      "row": 103,
+      "reasoning_types": "Numerical reasoning",
+      "problem": "As of 2024, what percentage of Afroasiatic language speakers speak Central Atlas Tamazight?",
+      "answer": "0.49%"
+    },
+    {
+      "row": 115,
+      "reasoning_types": "Tabular reasoning | Multiple constraints",
+      "problem": "As of August 1, 2024, which player who scored more than 10 goals in the 2022 Argentine Premier League season also played for Elche in Spain?",
+      "answer": "Franco Cristaldo scored more than 10 goals that year and also played for Elche."
+    },
+    {
+      "row": 129,
+      "reasoning_types": "Multiple constraints | Temporal reasoning",
+      "problem": "What films did Big Hit Music's 7-member boy group release in the year that the company's 5-member boy group first debuted?",
+      "answer": "Love Yourself in Seoul (2019) and Bring the Soul: The Movie (2019)"
+    },
+    {
+      "row": 384,
+      "reasoning_types": "Multiple constraints",
+      "problem": "Houston, Texas had dozens of airports as of January 1, 2024. Find the three-letter IATA code of the airport in which the longest runway was exactly 7000 feet long, and rearrange those letters to match that of another airport at that time.  Here are your hints: The last letter of the re-arranged code is \"J\". The new airport was located in China.   With this information, what was the IATA code of this airport?",
+      "answer": "LNJ"
+    },
+    {
+      "row": 485,
+      "reasoning_types": "Tabular reasoning",
+      "problem": "What is the title of the song that had the second highest record sales recorded on the Discography of American Historical Recordings in the same year that Fred J. Rath was elected mayor of Utica?",
+      "answer": "Blue Yodel No. 1 (T for Texas)"
+    },
+    {
+      "row": 649,
+      "reasoning_types": "Numerical reasoning | Temporal reasoning",
+      "problem": "If somebody was born on the day the Anglo-Dutch Treaty of 1814 was signed, how old would they have been while Albert A. Michelson and Edward W. Morley were performing their Michelson-Morley experiment?",
+      "answer": "72"
+    },
+    {
+      "row": 705,
+      "reasoning_types": "Numerical reasoning | Multiple constraints | Temporal reasoning",
+      "problem": "How many years had the then-Prime Minister of France been in office as PM when the first Shelby GT500 was built?",
+      "answer": "5"
+    },
+    {
+      "row": 7,
+      "reasoning_types": "Multiple constraints | Temporal reasoning",
+      "problem": "As of Aug 3, 2024, the artist who released the album \"Father of Asahd\" went to the same high school as an Olympic diver. How many Olympic teams did this diver participate on?",
+      "answer": "2"
+    },
+    {
+      "row": 16,
+      "reasoning_types": "Numerical reasoning | Tabular reasoning | Post processing | Temporal reasoning",
+      "problem": "On March 7th, 2012, the director James Cameron explored a very deep underseas trench.  As of August 3, 2024, how many times would the tallest building in San Francisco fit end to end from the bottom of the New Britain Trench to the surface of the ocean? The answer should be a rounded-off whole number.   ",
+      "answer": "28"
+    },
+    {
+      "row": 69,
+      "reasoning_types": "Numerical reasoning | Multiple constraints | Temporal reasoning",
+      "problem": "By how many years does the inception of the party to which former Finnish MP Lea Rakel Hiltunen last belonged predate the foundation of the Parliament of Finland itself?",
+      "answer": "7 years."
+    },
+    {
+      "row": 190,
+      "reasoning_types": "Multiple constraints | Post processing",
+      "problem": "As of 1st june 2024 Which Jonas brother has a wife who narrated a nature documentary released under the Disneynature label?",
+      "answer": "Nick"
+    },
+    {
+      "row": 338,
+      "reasoning_types": "Multiple constraints",
+      "problem": "What is population in 1968 of the city that hosted the olympic games in which Lucy Steele competed?",
+      "answer": "15,739"
+    },
+    {
+      "row": 355,
+      "reasoning_types": "Numerical reasoning | Multiple constraints",
+      "problem": "What is the total number of pages in the first two first-edition books in the Emperyan Series by Rebecca Yarros?",
+      "answer": "1135"
+    },
+    {
+      "row": 360,
+      "reasoning_types": "Multiple constraints",
+      "problem": "When the San Francisco 49ers and San Diego Chargers met in Super Bowl XXIX, what was the #1 film at the box office in the U.S.? ",
+      "answer": "Legends of the Fall"
+    },
+    {
+      "row": 447,
+      "reasoning_types": "Numerical reasoning | Tabular reasoning | Multiple constraints",
+      "problem": "The star of the TV show \"The Bear\" had his breakout role on a Showtime show. The actress who played his older sister on that Showtime show released an album in 2007. The label who released her album released their first album 27 years previous. From their first album, what number did the title track reach on the Billboard Hot 100?",
+      "answer": "Number 3"
+    },
+    {
+      "row": 481,
+      "reasoning_types": "Tabular reasoning | Multiple constraints | Temporal reasoning",
+      "problem": "As of 1st November 2023, Which two South African drivers took part in the Formula One the year in which a micro-nation claimed territory off the coast of Suffolk, England? ",
+      "answer": "Dave Charlton and Luki Botha"
+    },
+    {
+      "row": 496,
+      "reasoning_types": "Multiple constraints | Post processing | Temporal reasoning",
+      "problem": "In the largest Northern City in California, the widow of a firearms magnate built a infamous mansion that became a tourist attraction only nine months after her death in the early 1900s. The mansion is not only a magnet for ghost hunters and horror story writers, but also architecture enthusiasts as the owner of the house spent 22 years constructing and adding on additional rooms and stairways and features to the already intricate mansion. The house at one point had 500 rooms, 10,000 windows, 47 fireplaces, and 6 kitchens. What exact date was this structure added to the U.S. National Register of Historic Places?",
+      "answer": "August 7, 1974"
+    },
+    {
+      "row": 582,
+      "reasoning_types": "Multiple constraints",
+      "problem": "Where was Robert Vesco living when Bank of Credit and Commerce International was formally liquidated?",
+      "answer": "Cuba"
+    },
+    {
+      "row": 605,
+      "reasoning_types": "Numerical reasoning | Tabular reasoning",
+      "problem": "How many years before the founding of Google, was George Orwell's book \"1984\" published?",
+      "answer": "49 years."
+    },
+    {
+      "row": 680,
+      "reasoning_types": "Numerical reasoning | Multiple constraints | Post processing | Temporal reasoning",
+      "problem": "As of May 2024, which female New Zealand Prime Minister was the oldest when they took office?",
+      "answer": "Helen Clark."
+    },
+    {
+      "row": 700,
+      "reasoning_types": "Numerical reasoning | Tabular reasoning",
+      "problem": "How many more wins did the team with the number one seed from the NBA Western Conference in the 2020-2021 season have than the team with the fifth seed from the NBA Western Conference in the 2019-2020 season?",
+      "answer": "8"
+    },
+    {
+      "row": 727,
+      "reasoning_types": "Tabular reasoning | Temporal reasoning",
+      "problem": "Who was the team manager for Lee Jae-won's only football season as of January 1, 2024?",
+      "answer": "Yasuyuki Kishino"
+    },
+    {
+      "row": 799,
+      "reasoning_types": "Numerical reasoning | Post processing",
+      "problem": "How many minutes longer is the men's marathon record time (as of June 2024) than the duration of the shortest war in history? If multiple conflicting durations are given for the war, use the shortest one. Round the answer to the nearest whole minute.",
+      "answer": "83"
+    }
+  ],
+  "note": "First 8 rows are bench/frames-mini.json verbatim (seed 20261224); remaining 16 sampled from the other rows (seed 20261225), balanced across reasoning types."
+}

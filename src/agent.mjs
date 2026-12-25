@@ -92,7 +92,7 @@ export async function createAgent(config) {
     const reqDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dipsearch-'));
     const state = {
       trace: '', traceEvents: [], finalText: '', stopReason: null, error: null,
-      toolCalls: 0, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+      toolCalls: 0, turns: 0, mcpToolMs: 0, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
       aborted: false, finished: false, pendingTool: new Map(),
     };
     let session = null;
@@ -183,6 +183,7 @@ export async function createAgent(config) {
             const name = stripToolPrefix(rec.toolName) || pending?.name || 'tool';
             const duration = Number.isFinite(rec.durationMs) ? rec.durationMs : Date.now() - (pending?.startedAt || Date.now());
             state.pendingTool.delete(rec.toolCallId);
+            state.mcpToolMs += duration;
             const r = rec.result;
             const size = typeof r === 'string' ? r.length
               : Array.isArray(r?.content) ? r.content.reduce((n, c) => n + String(c?.text ?? c ?? '').length, 0)
@@ -196,6 +197,7 @@ export async function createAgent(config) {
           if (rec.type === 'message_end') {
             const msg = rec.message;
             if (msg?.role !== 'assistant') return;
+            state.turns += 1;
             state.stopReason = msg.stopReason || null;
             if (msg.stopReason === 'error' && msg.errorMessage) state.error = msg.errorMessage;
           }
@@ -230,7 +232,7 @@ export async function createAgent(config) {
       return {
         finalText: state.finalText, trace: state.trace, traceEvents: state.traceEvents,
         stopReason: state.stopReason === 'length' ? 'length' : 'stop', aborted: state.aborted,
-        toolCalls: state.toolCalls, usage: state.usage, durationMs: Date.now() - startedAt,
+        toolCalls: state.toolCalls, turns: state.turns, mcpToolMs: state.mcpToolMs, usage: state.usage, durationMs: Date.now() - startedAt,
       };
     }
 

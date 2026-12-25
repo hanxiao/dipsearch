@@ -1,0 +1,39 @@
+{
+  "label": "pi070",
+  "model": "qwen4-35b-a3b-pi070",
+  "base": "http://34.138.3.190:8080",
+  "deterministic": {
+    "text": "```json\n[2, 3, 5]\n```",
+    "usage": {
+      "completion_tokens": 42,
+      "prompt_tokens": 36,
+      "total_tokens": 78,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 36,
+      "prompt_ms": 838.258,
+      "prompt_per_token_ms": 23.284944444444445,
+      "prompt_per_second": 42.946205106303786,
+      "predicted_n": 42,
+      "predicted_ms": 367.703,
+      "predicted_per_token_ms": 8.968365853658536,
+      "predicted_per_second": 111.50303369839246,
+      "draft_n": 30,
+      "draft_n_accepted": 26
+    }
+  },
+  "vision": {
+    "text": "",
+    "ok": true
+  },
+  "concurrent4": {
+    "wall_ms": 4095,
+    "completion_tokens": 800,
+    "aggregate_tok_s": 195.36,
+    "ok": true
+  }
+}

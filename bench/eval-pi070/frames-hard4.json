@@ -1,0 +1,33 @@
+{
+  "dataset": "google/frames-benchmark",
+  "file": "test.tsv",
+  "seed": 20261225,
+  "n": 4,
+  "items": [
+    {
+      "row": 115,
+      "reasoning_types": "Tabular reasoning | Multiple constraints",
+      "problem": "As of August 1, 2024, which player who scored more than 10 goals in the 2022 Argentine Premier League season also played for Elche in Spain?",
+      "answer": "Franco Cristaldo scored more than 10 goals that year and also played for Elche."
+    },
+    {
+      "row": 384,
+      "reasoning_types": "Multiple constraints",
+      "problem": "Houston, Texas had dozens of airports as of January 1, 2024. Find the three-letter IATA code of the airport in which the longest runway was exactly 7000 feet long, and rearrange those letters to match that of another airport at that time.  Here are your hints: The last letter of the re-arranged code is \"J\". The new airport was located in China.   With this information, what was the IATA code of this airport?",
+      "answer": "LNJ"
+    },
+    {
+      "row": 485,
+      "reasoning_types": "Tabular reasoning",
+      "problem": "What is the title of the song that had the second highest record sales recorded on the Discography of American Historical Recordings in the same year that Fred J. Rath was elected mayor of Utica?",
+      "answer": "Blue Yodel No. 1 (T for Texas)"
+    },
+    {
+      "row": 481,
+      "reasoning_types": "Tabular reasoning | Multiple constraints | Temporal reasoning",
+      "problem": "As of 1st November 2023, Which two South African drivers took part in the Formula One the year in which a micro-nation claimed territory off the coast of Suffolk, England? ",
+      "answer": "Dave Charlton and Luki Botha"
+    }
+  ],
+  "note": "Hard subset: the four rows that timed out at 240s in either arm on L4; timeout raised to 600s."
+}
