@@ -1,6 +1,6 @@
 <h1 align="center"><img src="assets/logo.svg" width="48" alt=""><br>dipsearch</h1>
 
-a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-DeepResearch) with the 2026.12 stack, reducing from 8,772 to 1,468 LOC.
+a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-DeepResearch) with the 2026.12 stack, reducing from 8,772 to 1,256 LOC.
 <p align="center"><img src="assets/architecture.svg" alt="dipsearch architecture"></p>
 
 ## API
@@ -9,25 +9,15 @@ a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-
 |---|---|
 | `POST /v1/chat/completions` | OpenAI chat completions, streaming and non-streaming |
 | `POST /v1/messages` | Anthropic messages, streaming and non-streaming |
-| `GET /v1/models` | active model, or `jina-deepsearch-v1` and `jina-deepsearch-v2` in compat mode |
+| `GET /v1/models` | active model |
 | `GET /v1/models/:id` | model detail |
 | `GET /health`, `GET /ping` | Cloud Run and DeepSearch health probes |
 
 Auth uses a Jina API key supplied by the caller through `Authorization: Bearer jina_...`, `x-api-key`, or `X-Jina-API-Key`. The key stays in memory and is sent only to the Jina decisions API and Jina MCP. `model` may be omitted, `dipsearch`, the active model id, or `dipsearch/<id>`.
 
-Modern OpenAI streams carry trace in `delta.reasoning_content`, answer text in `delta.content`, and structured trace events in `dipsearch`, then end with `data: [DONE]`. Anthropic streams use `thinking` and `text` blocks. Non-stream responses return the trace, answer, and accumulated usage. Prior turns are flattened into `<conversation_history>`. Caller tools are ignored. Limits are 600 s per run and 10 MB per request.
+OpenAI streams carry trace in `delta.reasoning_content`, answer text in `delta.content`, and structured trace events in `dipsearch`, then end with `data: [DONE]`. Anthropic streams use `thinking` and `text` blocks. Non-stream responses return the trace, answer, and accumulated usage. Prior turns are flattened into `<conversation_history>`. Caller tools are ignored. Limits are 600 s per run and 10 MB per request.
 
-<details>
-<summary><a href="https://github.com/jina-ai/node-DeepResearch#official-api">DeepSearch compatibility</a></summary>
-
-`DIPSEARCH_COMPAT=1` serves the original DeepSearch contract:
-
-- `GET /v1/models` and `GET /v1/models/:id` return `jina-deepsearch-v1` and `jina-deepsearch-v2`; an omitted model defaults to `jina-deepsearch-v2`.
-- `GET /ping` returns `200` with body `pone`.
-- Streaming uses `choices[0].delta.type = "think"` for trace content, `delta.query` for searches, `delta.url` for reads, and a final `type = "text"` chunk with `visitedURLs`, `readURLs`, `numURLs`, and `annotations`, without `data: [DONE]`.
-- Non-stream responses use `choices[0].message.content`, `type = "text"`, `annotations`, `visitedURLs`, `readURLs`, `numURLs`, and snake_case `usage`.
-
-</details>
+Legacy DeepSearch request fields and model aliases are accepted without error and ignored; responses use the OpenAI and Anthropic shapes above.
 
 ## Security
 
@@ -71,7 +61,7 @@ JINA_API_KEY=jina_... node test/sdk-openai.mjs
 JINA_API_KEY=jina_... node test/sdk-anthropic.mjs
 ```
 
-Point `.env` at any existing llama.cpp, vLLM, or SGLang server to skip GCP. Local runs default to `DIPSEARCH_LOCAL_TOOLS=1` and `DIPSEARCH_COMPAT=0`.
+Point `.env` at any existing llama.cpp, vLLM, or SGLang server to skip GCP. Local runs default to `DIPSEARCH_LOCAL_TOOLS=1`.
 
 Docker requires the weights base image first:
 

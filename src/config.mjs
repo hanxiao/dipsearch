@@ -16,7 +16,6 @@ export function loadConfig() {
   const modelId = process.env.DIPSEARCH_MODEL || catalog.defaultModel || Object.keys(models)[0];
   const meta = models[modelId];
   if (!meta) throw new Error(`unknown DIPSEARCH_MODEL: ${modelId} (available: ${Object.keys(models).join(', ')})`);
-  const compat = bool('DIPSEARCH_COMPAT', false);
   return {
     modelId, modelName: meta.modelName || modelId, label: meta.label || modelId, baseUrl: baseUrl(),
     apiKey: process.env.DIPSEARCH_BACKEND_KEY || '',
@@ -25,7 +24,6 @@ export function loadConfig() {
     vision: bool('DIPSEARCH_VISION', Boolean(meta.vision)), slots: num('DIPSEARCH_SLOTS', meta.slots || 4, 1),
     aa_v5: meta.aa_v5 ?? null, thinkingLevel: process.env.DIPSEARCH_THINKING || 'off',
     jinaMcpUrl: process.env.JINA_MCP_URL || null, localTools: bool('DIPSEARCH_LOCAL_TOOLS', true),
-    compat,
     guardMode: process.env.DIPSEARCH_GUARD_MODE || 'enforce',
     queueTimeoutMs: num('DIPSEARCH_QUEUE_TIMEOUT_MS', 120000, 1000),
     host: process.env.DIPSEARCH_HOST || '127.0.0.1', port: Number(process.env.DIPSEARCH_PORT || 8091),

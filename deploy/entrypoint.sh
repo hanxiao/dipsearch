@@ -116,7 +116,6 @@ export DIPSEARCH_HOST="0.0.0.0"
 export PORT="${PORT:-8080}"
 export DIPSEARCH_PORT="$PORT"
 export DIPSEARCH_LOCAL_TOOLS="0"
-export DIPSEARCH_COMPAT="1"
 
 echo "[entrypoint] starting dipsearch on 0.0.0.0:${PORT} (backend ${DIPSEARCH_BASE_URL})"
 node src/server.mjs &

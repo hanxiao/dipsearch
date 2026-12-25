@@ -12,12 +12,10 @@ import { checkInput, checkOutput, REFUSAL_TEXT, scrubInternal } from './security
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
 const SYSTEM_PROMPT_TEXT = fs.readFileSync(path.join(REPO_ROOT, 'prompts', 'system.md'), 'utf8');
-const PUBLIC_MODELS = ['jina-deepsearch-v1', 'jina-deepsearch-v2'];
-const SEARCH_TOOL = /^(search_web|search_arxiv|search_ssrn|search_jina_blog|search_images)$/;
-const READ_TOOL = /^(read_url|capture_screenshot_url|extract_pdf|guess_datetime_url)$/;
 
 const config = loadConfig();
 if (!config.baseUrl) throw new Error('DIPSEARCH_BASE_URL is required (run deploy/up.sh or set it in .env)');
+const variant = { ...config, id: config.modelId };
 const agent = await createAgent(config);
 
 // ---------- Semaphore ----------
@@ -27,8 +25,6 @@ class Semaphore {
     this.active = 0;
     this.queue = [];
   }
-  get busy() { return this.active; }
-  get queued() { return this.queue.length; }
   acquire(timeoutMs) {
     let entry = null;
     const release = () => {
@@ -51,8 +47,7 @@ class Semaphore {
       };
       if (this.active < this.max && this.queue.length === 0) return grant();
       entry = {
-        grant,
-        reject,
+        grant, reject,
         timer: setTimeout(() => {
           const i = this.queue.indexOf(entry);
           if (i >= 0) this.queue.splice(i, 1);
@@ -61,17 +56,14 @@ class Semaphore {
       };
       this.queue.push(entry);
     });
-    return {
-      promise,
-      cancel: () => {
-        if (!entry) return;
-        const i = this.queue.indexOf(entry);
-        if (i >= 0) {
-          this.queue.splice(i, 1);
-          clearTimeout(entry.timer);
-        }
-      },
+    const remove = () => {
+      const i = this.queue.indexOf(entry);
+      if (i >= 0) {
+        this.queue.splice(i, 1);
+        clearTimeout(entry.timer);
+      }
     };
+    return { promise, cancel: () => entry && remove() };
   }
 }
 
@@ -91,22 +83,14 @@ function sendJson(res, status, obj) {
   res.end(body);
 }
 
-function openaiError(res, status, message, type = 'invalid_request_error', code = null) {
-  sendJson(res, status, { error: { message, type, param: null, code }, message });
-}
-
-function anthropicError(res, status, message, type = 'invalid_request_error') {
-  sendJson(res, status, { type: 'error', error: { type, message }, message });
-}
-
 function sendError(res, format, status, message, opts = {}) {
   if (format === 'anthropic') {
     const type =
       status === 401 ? 'authentication_error' : status === 404 ? 'not_found_error' : status === 402 ? 'permission_error' : status === 429 ? 'rate_limit_error' : status >= 500 ? 'api_error' : 'invalid_request_error';
-    anthropicError(res, status, message, type);
+    sendJson(res, status, { type: 'error', error: { type, message }, message });
   } else {
     const type = status === 401 ? 'authentication_error' : status === 429 ? 'rate_limit_error' : status >= 500 ? 'server_error' : 'invalid_request_error';
-    openaiError(res, status, message, type, opts.code ?? null);
+    sendJson(res, status, { error: { message, type, param: null, code: opts.code ?? null }, message });
   }
 }
 
@@ -147,68 +131,34 @@ function extractJinaKey(headers, format) {
 
 function requestedModel(body) {
   const m = body?.model;
-  if (m == null || m === '' || m === 'dipsearch') return null;
-  return typeof m === 'string' ? m : '';
-}
-
-const isDeepsearchName = (id) => typeof id === 'string' && id.startsWith('jina-deepsearch-');
-
-function isCompatModel(requested) {
-  return config.compat ? requested == null || isDeepsearchName(requested) : isDeepsearchName(requested);
-}
-
-function resolveVariant(model) {
-  if (model == null || model === '' || model === 'dipsearch') return config;
-  if (typeof model !== 'string') return null;
-  if (isDeepsearchName(model)) return config;
-  const id = model.startsWith('dipsearch/') ? model.slice('dipsearch/'.length) : model;
-  if (id === config.modelId || id === config.modelName) return config;
-  return null;
-}
-
-function echoModelFor(requested) {
-  if (requested == null) return config.compat ? 'jina-deepsearch-v2' : config.modelId;
-  if (isDeepsearchName(requested)) return requested;
-  if (requested.startsWith('dipsearch/')) return requested.slice('dipsearch/'.length);
-  return requested;
+  if (typeof m !== 'string') return null;
+  const trimmed = m.trim();
+  if (!trimmed || trimmed === 'dipsearch') return null;
+  return trimmed;
 }
 
 function usageOpenAI(u) {
   const promptTokens = u.input + u.cacheRead + u.cacheWrite;
-  return {
-    prompt_tokens: promptTokens,
-    completion_tokens: u.output,
-    total_tokens: promptTokens + u.output,
-    prompt_tokens_details: { cached_tokens: u.cacheRead },
-  };
+  return { prompt_tokens: promptTokens, completion_tokens: u.output, total_tokens: promptTokens + u.output, prompt_tokens_details: { cached_tokens: u.cacheRead } };
 }
 
 function usageAnthropic(u) {
-  return {
-    input_tokens: u.input,
-    output_tokens: u.output,
-    cache_read_input_tokens: u.cacheRead,
-    cache_creation_input_tokens: u.cacheWrite,
-  };
+  return { input_tokens: u.input, output_tokens: u.output, cache_read_input_tokens: u.cacheRead, cache_creation_input_tokens: u.cacheWrite };
 }
 
 function statsOf(result) {
+  const u = result.usage;
   return {
     duration_ms: result.durationMs,
     tool_calls: result.toolCalls,
-    prompt_tokens: result.usage.input + result.usage.cacheRead + result.usage.cacheWrite,
-    completion_tokens: result.usage.output,
-    cached_tokens: result.usage.cacheRead,
+    prompt_tokens: u.input + u.cacheRead + u.cacheWrite,
+    completion_tokens: u.output,
+    cached_tokens: u.cacheRead,
   };
 }
 
-function writeSseData(res, obj) {
-  res.write(`data: ${JSON.stringify(obj)}\n\n`);
-}
-
-function writeSseEvent(res, event, obj) {
-  res.write(`event: ${event}\ndata: ${JSON.stringify(obj)}\n\n`);
-}
+const writeSseData = (res, obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+const writeSseEvent = (res, event, obj) => res.write(`event: ${event}\ndata: ${JSON.stringify(obj)}\n\n`);
 
 function securityMessage(guard, fallback = 'request blocked by security policy') {
   if (!guard) return fallback;
@@ -246,12 +196,6 @@ function securityStrategy(key) {
   return { secrets: [key, process.env.JINA_API_KEY, config.apiKey].filter(Boolean), extra: INTERNAL_TERMS };
 }
 
-function queryText(value) {
-  if (Array.isArray(value)) return value.map((v) => String(v)).join(' ');
-  if (value == null) return '';
-  return String(value);
-}
-
 async function guardInput({ key, prepared, format, res }) {
   if (config.guardMode === 'off') return true;
   let guard;
@@ -260,7 +204,7 @@ async function guardInput({ key, prepared, format, res }) {
   } catch {
     guard = { ok: false, status: 503, code: 'security_check_unavailable' };
   }
-  if (guard && guard.ok) return true;
+  if (guard?.ok) return true;
   const status = guard?.status || (guard?.blocked ? 400 : 503);
   sendError(res, format, status, securityMessage(guard, 'request blocked by security policy'), { code: guard?.code || 'security_policy_blocked' });
   return false;
@@ -274,14 +218,11 @@ async function guardOutput({ key, prepared, ans, fullPrompt }) {
   } catch {
     guard = { ok: false, status: 503, code: 'security_check_unavailable' };
   }
-  if (guard && guard.ok) return { blocked: false, unavailable: false, answer: ans };
+  if (guard?.ok) return { blocked: false, unavailable: false, answer: ans };
   return {
-    blocked: Boolean(guard?.blocked),
-    unavailable: !guard?.blocked,
-    status: guard?.status || (guard?.blocked ? 400 : 503),
-    code: guard?.code || 'security_policy_blocked',
-    message: securityMessage(guard),
-    answer: REFUSAL_TEXT,
+    blocked: Boolean(guard?.blocked), unavailable: !guard?.blocked,
+    status: guard?.status || (guard?.blocked ? 400 : 503), code: guard?.code || 'security_policy_blocked',
+    message: securityMessage(guard), answer: REFUSAL_TEXT,
   };
 }
 
@@ -295,10 +236,7 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
 
   const slot = semaphore.acquire(config.queueTimeoutMs);
   let clientGone = false;
-  const onClose = () => {
-    clientGone = true;
-    slot.cancel();
-  };
+  const onClose = () => { clientGone = true; slot.cancel(); };
   res.on('close', onClose);
   let release;
   try {
@@ -317,10 +255,7 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
   let finished = false;
   let aborted = false;
   let pi = null;
-  const cleanup = () => {
-    release?.();
-    release = null;
-  };
+  const cleanup = () => { release?.(); release = null; };
   const onClientClose = () => {
     if (finished) return;
     aborted = true;
@@ -328,43 +263,16 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
   };
   res.on('close', onClientClose);
 
-  const startedCreated = Math.floor(Date.now() / 1000);
+  const created = Math.floor(Date.now() / 1000);
   const completionId = `chatcmpl-${crypto.randomBytes(12).toString('hex')}`;
   const messageId = `msg_${crypto.randomBytes(12).toString('hex')}`;
-  const legacy = format === 'openai' && isCompatModel(requested);
-  const legacyId = String(Date.now());
-  const legacyFingerprint = `fp_${crypto.randomBytes(8).toString('hex')}`;
-  const responseModel = echoModelFor(requested);
+  const responseModel = requested ?? config.modelId;
 
   let anthropicBlockIndex = -1;
   let anthropicThinkingOpen = false;
   let anthropicTextOpen = false;
-  const urls = [];
-  const seenUrls = new Set();
-  const addUrl = (u) => {
-    if (typeof u !== 'string' || !/^https?:\/\//i.test(u) || seenUrls.has(u)) return;
-    seenUrls.add(u);
-    urls.push(u);
-  };
-  const legacyChunk = (delta, finish = null, extra = {}) =>
-    writeSseData(res, {
-      id: legacyId,
-      object: 'chat.completion.chunk',
-      created: startedCreated,
-      model: responseModel,
-      system_fingerprint: legacyFingerprint,
-      choices: [{ index: 0, delta, logprobs: null, finish_reason: finish }],
-      ...extra,
-    });
   const modernChunk = (delta, finish = null, extra = {}) =>
-    writeSseData(res, {
-      id: completionId,
-      object: 'chat.completion.chunk',
-      created: startedCreated,
-      model: responseModel,
-      choices: [{ index: 0, delta, finish_reason: finish }],
-      ...extra,
-    });
+    writeSseData(res, { id: completionId, object: 'chat.completion.chunk', created, model: responseModel, choices: [{ index: 0, delta, finish_reason: finish }], ...extra });
 
   if (stream) {
     res.writeHead(200, {
@@ -374,12 +282,10 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
       'X-Accel-Buffering': 'no',
     });
     if (format === 'openai') {
-      if (legacy) legacyChunk({ role: 'assistant', content: ' thinking', type: 'think' });
-      else modernChunk({ role: 'assistant', content: '', reasoning_content: '' });
+      modernChunk({ role: 'assistant', content: '', reasoning_content: '' });
     } else {
       writeSseEvent(res, 'message_start', {
-        type: 'message_start',
-        message: { id: messageId, type: 'message', role: 'assistant', model: responseModel, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 } },
+        type: 'message_start', message: { id: messageId, type: 'message', role: 'assistant', model: responseModel, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 0, output_tokens: 0 } },
       });
     }
   }
@@ -389,38 +295,23 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
     const safeText = clean(String(text ?? ''));
     const safeStructured = structured ? sanitizeStructured(structured, scrub) : null;
     if (format === 'openai') {
-      if (legacy) {
-        const delta = { content: safeText, type: 'think' };
-        if (safeStructured?.type === 'tool_start') {
-          if (SEARCH_TOOL.test(safeStructured.name || '') && safeStructured.args?.query) delta.query = queryText(safeStructured.args.query);
-          else if (READ_TOOL.test(safeStructured.name || '') && safeStructured.args?.url) delta.url = safeStructured.args.url;
-        }
-        legacyChunk(delta);
-      } else {
-        modernChunk({ content: '', reasoning_content: safeText }, null, safeStructured ? { dipsearch: safeStructured } : {});
-      }
+      modernChunk({ content: '', reasoning_content: safeText }, null, safeStructured ? { dipsearch: safeStructured } : {});
     } else {
       if (!anthropicThinkingOpen && !anthropicTextOpen) {
         anthropicBlockIndex += 1;
         anthropicThinkingOpen = true;
         writeSseEvent(res, 'content_block_start', { type: 'content_block_start', index: anthropicBlockIndex, content_block: { type: 'thinking', thinking: '', signature: '' } });
       }
-      if (anthropicThinkingOpen && safeText) {
-        writeSseEvent(res, 'content_block_delta', { type: 'content_block_delta', index: anthropicBlockIndex, delta: { type: 'thinking_delta', thinking: safeText } });
-      }
+      if (anthropicThinkingOpen && safeText) writeSseEvent(res, 'content_block_delta', { type: 'content_block_delta', index: anthropicBlockIndex, delta: { type: 'thinking_delta', thinking: safeText } });
     }
   };
 
   let result;
   try {
     pi = agent.run({
-      jinaKey: key,
-      jinaMcpUrl: config.jinaMcpUrl,
-      systemPromptText: SYSTEM_PROMPT_TEXT,
-      callerSystemText: prepared.system || null,
-      promptText: prepared.promptText,
-      images: prepared.images,
-      onTrace,
+      jinaKey: key, jinaMcpUrl: config.jinaMcpUrl, systemPromptText: SYSTEM_PROMPT_TEXT,
+      callerSystemText: prepared.system || null, promptText: prepared.promptText,
+      images: prepared.images, onTrace,
     });
     result = await pi.promise;
   } catch (e) {
@@ -431,12 +322,8 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
     if (!stream) throw Object.assign(new Error(message), { status: 502 });
     if (!res.destroyed) {
       if (format === 'openai') {
-        if (legacy) {
-          legacyChunk({ content: `Error: ${message}`, type: 'text' }, 'stop');
-        } else {
-          writeSseData(res, { error: { message, type: 'server_error', param: null, code: null } });
-          res.write('data: [DONE]\n\n');
-        }
+        writeSseData(res, { error: { message, type: 'server_error', param: null, code: null } });
+        res.write('data: [DONE]\n\n');
       } else {
         writeSseEvent(res, 'error', { type: 'error', error: { type: 'api_error', message } });
       }
@@ -454,61 +341,29 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
   const rawAnswer = result.finalText || '';
   const outputGuard = await guardOutput({ key, prepared, ans: rawAnswer, fullPrompt });
   if (outputGuard.unavailable && !stream) {
-    throw Object.assign(new Error('security check unavailable, request blocked'), {
-      status: outputGuard.status || 503,
-      code: outputGuard.code || 'security_check_unavailable',
-    });
+    throw Object.assign(new Error('security check unavailable, request blocked'), { status: outputGuard.status || 503, code: outputGuard.code || 'security_check_unavailable' });
   }
   const blocked = outputGuard.blocked || outputGuard.unavailable;
   const ans = blocked ? REFUSAL_TEXT : clean(rawAnswer);
   const traceOut = blocked ? '' : clean(result.trace || '');
   const usage = usageOpenAI(result.usage);
 
-  for (const ev of result.traceEvents || []) {
-    if (ev?.type !== 'tool_start' || !READ_TOOL.test(ev.name || '') || ev.args?.url == null) continue;
-    addUrl(sanitizeStructured(ev.args.url, scrub));
-  }
-
   if (!stream) {
+    const trace = blocked ? [] : result.traceEvents;
     if (format === 'openai') {
-      if (legacy) {
-        sendJson(res, 200, {
-          id: legacyId,
-          object: 'chat.completion',
-          created: startedCreated,
-          model: responseModel,
-          system_fingerprint: legacyFingerprint,
-          choices: [{ index: 0, message: { role: 'assistant', content: ans, type: 'text', annotations: [] }, logprobs: null, finish_reason: finishReason }],
-          usage,
-          visitedURLs: urls,
-          readURLs: urls,
-          numURLs: urls.length,
-        });
-      } else {
-        sendJson(res, 200, {
-          id: completionId,
-          object: 'chat.completion',
-          created: startedCreated,
-          model: responseModel,
-          choices: [{ index: 0, message: { role: 'assistant', content: ans, reasoning_content: traceOut }, finish_reason: finishReason }],
-          usage,
-          dipsearch: { trace: blocked ? [] : result.traceEvents, trace_text: traceOut, stats },
-        });
-      }
+      sendJson(res, 200, {
+        id: completionId, object: 'chat.completion', created, model: responseModel,
+        choices: [{ index: 0, message: { role: 'assistant', content: ans, reasoning_content: traceOut }, finish_reason: finishReason }],
+        usage, dipsearch: { trace, trace_text: traceOut, stats },
+      });
     } else {
       const content = [];
       if (traceOut) content.push({ type: 'thinking', thinking: traceOut, signature: 'dipsearch' });
       content.push({ type: 'text', text: ans });
       sendJson(res, 200, {
-        id: messageId,
-        type: 'message',
-        role: 'assistant',
-        model: responseModel,
-        content,
-        stop_reason: finishReason === 'length' ? 'max_tokens' : 'end_turn',
-        stop_sequence: null,
-        usage: usageAnthropic(result.usage),
-        dipsearch: { trace: blocked ? [] : result.traceEvents, stats },
+        id: messageId, type: 'message', role: 'assistant', model: responseModel, content,
+        stop_reason: finishReason === 'length' ? 'max_tokens' : 'end_turn', stop_sequence: null,
+        usage: usageAnthropic(result.usage), dipsearch: { trace, stats },
       });
     }
     return;
@@ -517,19 +372,13 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
   if (res.destroyed) return;
 
   if (format === 'openai') {
-    if (legacy) {
-      legacyChunk({ content: '</think>\n\n', type: 'think' }, 'thinking_end');
-      legacyChunk({ content: ans, type: 'text' }, finishReason, { usage, visitedURLs: urls, readURLs: urls, numURLs: urls.length, annotations: [] });
-      res.end();
-      return;
-    }
     if (ans) modernChunk({ content: ans });
     const includeUsage = body.stream_options?.include_usage === true;
     const finalExtra = { dipsearch: { type: 'final', stats } };
     if (!includeUsage) finalExtra.usage = usage;
     modernChunk({}, finishReason, finalExtra);
     if (includeUsage) {
-      writeSseData(res, { id: completionId, object: 'chat.completion.chunk', created: startedCreated, model: responseModel, choices: [], usage });
+      writeSseData(res, { id: completionId, object: 'chat.completion.chunk', created, model: responseModel, choices: [], usage });
     }
     res.write('data: [DONE]\n\n');
     res.end();
@@ -549,8 +398,7 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
   }
   writeSseEvent(res, 'content_block_stop', { type: 'content_block_stop', index: anthropicBlockIndex });
   writeSseEvent(res, 'message_delta', {
-    type: 'message_delta',
-    delta: { stop_reason: finishReason === 'length' ? 'max_tokens' : 'end_turn', stop_sequence: null },
+    type: 'message_delta', delta: { stop_reason: finishReason === 'length' ? 'max_tokens' : 'end_turn', stop_sequence: null },
     usage: usageAnthropic(result.usage),
   });
   writeSseEvent(res, 'message_stop', { type: 'message_stop' });
@@ -561,14 +409,12 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
 async function handleCompletion(req, res, format) {
   const key = extractJinaKey(req.headers, format);
   if (!key) {
-    const msg =
-      format === 'anthropic'
-        ? 'missing Jina API key: send x-api-key or X-Jina-API-Key'
-        : 'missing Jina API key: send Authorization: Bearer <key> or X-Jina-API-Key';
+    const msg = format === 'anthropic'
+      ? 'missing Jina API key: send x-api-key or X-Jina-API-Key'
+      : 'missing Jina API key: send Authorization: Bearer <key> or X-Jina-API-Key';
     sendError(res, format, 401, msg, { code: 'missing_api_key' });
     return;
   }
-
   let raw;
   try {
     raw = await readBody(req);
@@ -587,17 +433,7 @@ async function handleCompletion(req, res, format) {
     sendError(res, format, 400, 'body must be a JSON object');
     return;
   }
-
   const requested = requestedModel(body);
-  if (requested === '') {
-    sendError(res, format, 400, 'model must be a string', { code: 'invalid_model' });
-    return;
-  }
-  const variant = resolveVariant(requested);
-  if (!variant) {
-    sendError(res, format, 404, `unknown model: ${body.model ?? '(missing)'}`, { code: 'model_not_found' });
-    return;
-  }
   let prepared;
   try {
     prepared = await preparePrompt(body, { variant });
@@ -613,62 +449,16 @@ async function handleCompletion(req, res, format) {
   }
 }
 
-const PUBLIC_MODEL_META = {
-  'jina-deepsearch-v1': { created: 1686935002 },
-  'jina-deepsearch-v2': { created: 1717987200 },
-};
-
-function publicModelObject(id) {
-  return { id, object: 'model', created: PUBLIC_MODEL_META[id]?.created ?? 0, owned_by: 'jina-ai' };
-}
-
-function modelInfo(id, owner) {
+function modelInfo() {
   return {
-    id,
-    object: 'model',
-    created: 0,
-    owned_by: owner,
-    label: config.label,
-    context_window: config.contextWindow,
-    vision: config.vision,
-    slots: config.slots,
-    aa_v5: config.aa_v5,
+    id: config.modelId, object: 'model', owned_by: 'dipsearch', label: config.label,
+    context_window: config.contextWindow, vision: config.vision, slots: config.slots, aa_v5: config.aa_v5,
   };
 }
 
-function handleModels(res) {
-  if (config.compat) return sendJson(res, 200, { object: 'list', data: PUBLIC_MODELS.map(publicModelObject) });
-  sendJson(res, 200, { object: 'list', data: [modelInfo(config.modelId, 'dipsearch')] });
-}
-
-function handleModelDetail(res, id) {
-  if (config.compat) {
-    if (!PUBLIC_MODELS.includes(id)) return sendError(res, 'openai', 404, `unknown model: ${id}`, { code: 'model_not_found' });
-    return sendJson(res, 200, publicModelObject(id));
-  }
-  if (id !== config.modelId && id !== config.modelName && id !== `dipsearch/${config.modelId}`) {
-    return sendError(res, 'openai', 404, `unknown model: ${id}`, { code: 'model_not_found' });
-  }
-  sendJson(res, 200, modelInfo(config.modelId, 'dipsearch'));
-}
-
-function handleHealth(res) {
-  if (config.compat) return sendJson(res, 200, { status: 'ok' });
-  sendJson(res, 200, {
-    status: 'ok',
-    service: 'dipsearch',
-    model: config.modelId,
-    variants: {
-      [config.modelId]: {
-        slots: config.slots,
-        busy: semaphore.busy,
-        queued: semaphore.queued,
-        vision: config.vision,
-        aa_v5: config.aa_v5,
-      },
-    },
-  });
-}
+const handleModels = (res) => sendJson(res, 200, { object: 'list', data: [modelInfo()] });
+const handleModelDetail = (res) => sendJson(res, 200, modelInfo());
+const handleHealth = (res) => sendJson(res, 200, { status: 'ok' });
 
 // ---------- Server ----------
 const server = http.createServer(async (req, res) => {
@@ -688,7 +478,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === 'GET' && p === '/v1/models') return handleModels(res);
-    if (req.method === 'GET' && p.startsWith('/v1/models/')) return handleModelDetail(res, decodeURIComponent(p.slice('/v1/models/'.length)));
+    if (req.method === 'GET' && p.startsWith('/v1/models/')) return handleModelDetail(res);
     if (req.method === 'POST' && p === '/v1/chat/completions') return await handleCompletion(req, res, 'openai');
     if (req.method === 'POST' && p === '/v1/messages') return await handleCompletion(req, res, 'anthropic');
     sendError(res, p.startsWith('/v1/messages') ? 'anthropic' : 'openai', 404, `not found: ${req.method} ${p}`);
@@ -702,5 +492,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(config.port, config.host, () => {
-  console.log(`dipsearch listening on http://${config.host}:${config.port} model: ${config.modelId} compat=${config.compat} localTools=${config.localTools}`);
+  console.log(`dipsearch listening on http://${config.host}:${config.port} model: ${config.modelId} localTools=${config.localTools}`);
 });
