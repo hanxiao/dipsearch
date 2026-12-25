@@ -1,5 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 840" width="1600" height="840" role="img" aria-label="dipsearch architecture">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="dipsearch architecture">
   <defs>
+    <linearGradient id="logo-chip" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#ffd978"/>
+      <stop offset="0.55" stop-color="#f6bd4d"/>
+      <stop offset="1" stop-color="#e39a32"/>
+    </linearGradient>
+    <linearGradient id="logo-salsa" x1="0.1" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#ff8f45"/>
+      <stop offset="1" stop-color="#ee4f1b"/>
+    </linearGradient>
+    <linearGradient id="logo-edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c88223"/>
+      <stop offset="1" stop-color="#b26b16"/>
+    </linearGradient>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 Z" fill="#2b2a28"/>
     </marker>
@@ -9,9 +22,40 @@
   </defs>
 
   <!-- canvas -->
-  <rect x="0" y="0" width="1600" height="840" fill="#faf8f5"/>
+  <rect x="0" y="0" width="1600" height="900" fill="#faf8f5"/>
 
-  <g transform="translate(0 -60)">
+  <!-- logo -->
+  <g transform="translate(46 18) scale(0.211)">
+    <path d="M62.1 202.7 L113.9 61.3 Q118 50 126.6 58.4 L221.4 151.6 Q230 160 218.6 163.6 L69.4 210.4 Q58 214 62.1 202.7 Z" fill="url(#logo-edge)" stroke="#3b2111" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M56.1 194.7 L107.9 53.3 Q112 42 120.6 50.4 L215.4 143.6 Q224 152 212.6 155.6 L63.4 202.4 Q52 206 56.1 194.7 Z" fill="url(#logo-chip)" stroke="#3b2111" stroke-width="10" stroke-linejoin="round"/>
+    <g fill="#b9731b" opacity="0.72">
+      <ellipse cx="132" cy="84" rx="4.5" ry="2.7"/>
+      <ellipse cx="158" cy="99" rx="6.5" ry="3.8"/>
+      <ellipse cx="115" cy="118" rx="5" ry="3.1"/>
+      <ellipse cx="181" cy="123" rx="5.2" ry="3.1"/>
+      <ellipse cx="146" cy="137" rx="7.5" ry="4.2"/>
+      <ellipse cx="101" cy="152" rx="4.5" ry="2.7"/>
+      <ellipse cx="195" cy="146" rx="4.5" ry="2.7"/>
+      <ellipse cx="169" cy="157" rx="3.8" ry="2.3"/>
+      <ellipse cx="126" cy="170" rx="4.2" ry="2.5"/>
+      <ellipse cx="88" cy="176" rx="3.3" ry="2"/>
+      <circle cx="151" cy="116" r="2.5"/>
+      <circle cx="208" cy="137" r="2.3"/>
+      <circle cx="138" cy="155" r="2.2"/>
+    </g>
+    <path d="M36 181 C33 164 49 153 62 162 C70 148 91 147 98 163 C113 159 124 172 118 187 C126 199 119 214 105 216 C102 232 82 241 69 229 C55 235 39 224 41 209 C27 204 25 187 36 181 Z" fill="url(#logo-salsa)" stroke="#3b2111" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M46 176 C50 163 65 156 78 160" fill="none" stroke="#ffb27a" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="88" cy="172" r="6.2" fill="#d92b18"/>
+    <circle cx="86" cy="170" r="2" fill="#ff7a5c" opacity="0.8"/>
+    <circle cx="60" cy="190" r="5.2" fill="#e0361f"/>
+    <rect x="73" y="199" width="11" height="7" rx="2.5" fill="#2f8d3a" transform="rotate(18 78.5 202.5)"/>
+    <rect x="95" y="189" width="10" height="6" rx="2.5" fill="#3a9d44" transform="rotate(-22 100 192)"/>
+    <circle cx="74" cy="164" r="2.6" fill="#fff2cf" opacity="0.9"/>
+    <circle cx="108" cy="180" r="2.2" fill="#fff2cf" opacity="0.85"/>
+  </g>
+  <text x="112" y="59" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="700" fill="#171614">dipsearch architecture</text>
+
+  <g transform="translate(0 0)">
   <!-- client -->
   <rect x="42" y="388" width="205" height="204" rx="12" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
   <text x="144.5" y="430" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="700" fill="#171614">Client</text>
