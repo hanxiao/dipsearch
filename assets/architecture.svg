@@ -78,7 +78,7 @@
   <text x="422" y="698" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">deploy</text>
 
   <!-- MCP tools -->
-  <rect x="790" y="88" width="300" height="80" rx="12" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
+  <rect x="640" y="88" width="600" height="80" rx="12" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
   <text x="940" y="124" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="700" fill="#171614">Jina MCP tools</text>
   <text x="940" y="152" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">guard · search · read</text>
 
@@ -111,6 +111,10 @@
   <!-- stage arrows -->
   <line x1="748" y1="442" x2="787" y2="442" stroke="#2b2a28" stroke-width="2.5" marker-end="url(#arrow)"/>
   <line x1="1087" y1="442" x2="1126" y2="442" stroke="#2b2a28" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- guards -> MCP tools -->
+  <path d="M570 442 H544 Q540 442 540 438 V132 Q540 128 544 128 H636" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow-accent)"/>
+  <line x1="1221" y1="374" x2="1221" y2="172" stroke="#c2410c" stroke-width="2.2" marker-end="url(#arrow-accent)"/>
 
   <!-- research loop <-> MCP tools -->
   <line x1="940" y1="359" x2="940" y2="171" stroke="#2b2a28" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
