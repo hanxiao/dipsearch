@@ -43,9 +43,23 @@ function resultText(result) {
   }
 }
 
+function publicToolArgs(name, args) {
+  if (!args || typeof args !== 'object') return {};
+  if (/^(search_web|search_arxiv|search_ssrn|search_jina_blog|search_images)$/.test(name)) {
+    const out = {};
+    for (const k of ['query', 'q', 'num', 'tbs']) if (args[k] != null) out[k] = args[k];
+    return out;
+  }
+  if (/^(read_url|capture_screenshot_url|extract_pdf|guess_datetime_url)$/.test(name)) {
+    return args.url ? { url: args.url } : {};
+  }
+  if (name === 'sort_by_relevance' || name === 'deduplicate_strings') return {};
+  return {};
+}
+
 function mcpConfigFor({ jinaKey, vision, url }) {
   const base = MCP_TEMPLATE.mcpServers?.jina || {};
-  const toolExposure = { ...(base.toolExposure || {}) };
+  const toolExposure = { ...(base.toolExposure || {}), primer: 'hidden' };
   if (!vision) {
     for (const name of ['search_images', 'capture_screenshot_url', 'extract_pdf']) {
       toolExposure[name] = 'hidden';
@@ -67,6 +81,14 @@ function mcpConfigFor({ jinaKey, vision, url }) {
     autoEnableCodemode: false,
     errors: [],
   };
+}
+
+export function composeSystemPrompt(systemPromptText, callerSystemText = null) {
+  return [
+    String(systemPromptText || '').trim(),
+    callerSystemText ? String(callerSystemText).trim() : '',
+    `Current UTC date: ${new Date().toISOString().slice(0, 10)}`,
+  ].filter(Boolean).join('\n\n');
 }
 
 function scrubEnv(ctx) {
@@ -155,7 +177,7 @@ export async function createAgent(config) {
               }
             : baseModel;
         const settingsManager = SettingsManager.inMemory({
-          defaultTools: ['read', 'bash', 'edit', 'write'],
+          defaultTools: config.localTools ? ['read', 'bash', 'edit', 'write'] : [],
           compaction: {
             enabled: true,
             reserveTokens: Math.min(8192, Math.floor(config.contextWindow * 0.2)),
@@ -164,19 +186,23 @@ export async function createAgent(config) {
           images: { autoResize: true },
         });
         const mcpConfig = mcpConfigFor({ jinaKey, vision: config.vision, url: jinaMcpUrl });
+        const fullPrompt = composeSystemPrompt(systemPromptText, callerSystemText);
         const loader = new DefaultResourceLoader({
           cwd: reqDir,
           agentDir: reqDir,
           settingsManager,
           extensionFactories: [
+            (pi) => {
+              pi.on('before_agent_start', () => ({ systemPrompt: fullPrompt }));
+            },
             createMcpExtension({ loadConfig: () => mcpConfig, logPath: path.join(reqDir, 'mcp.log') }),
           ],
           noSkills: true,
           noPromptTemplates: true,
           noThemes: true,
           noContextFiles: true,
-          systemPrompt: systemPromptText,
-          appendSystemPromptOverride: () => (callerSystemText ? [callerSystemText] : []),
+          systemPrompt: fullPrompt,
+          appendSystemPromptOverride: () => [],
         });
         await loader.reload();
         const built = await createAgentSession({
@@ -188,7 +214,11 @@ export async function createAgent(config) {
           resourceLoader: loader,
           settingsManager,
           sessionManager: SessionManager.inMemory(reqDir),
-          customTools: [createBashToolDefinition(reqDir, { exposeSessionEnvironment: false, spawnHook: scrubEnv })],
+          ...(config.localTools
+            ? {
+                customTools: [createBashToolDefinition(reqDir, { exposeSessionEnvironment: false, spawnHook: scrubEnv })],
+              }
+            : { noTools: 'builtin', customTools: [] }),
         });
         session = built.session;
 
@@ -217,14 +247,15 @@ export async function createAgent(config) {
           if (rec.type === 'tool_execution_start') {
             state.toolCalls += 1;
             const name = stripToolPrefix(rec.toolName);
+            const safeArgs = publicToolArgs(name, rec.args);
             let argsStr = '';
             try {
-              argsStr = JSON.stringify(rec.args ?? {});
+              argsStr = JSON.stringify(safeArgs);
             } catch {
               argsStr = '{}';
             }
             if (argsStr.length > 300) argsStr = argsStr.slice(0, 300) + '…';
-            emitTrace(`\n→ ${name} ${argsStr}\n`, { type: 'tool_start', name, args: rec.args ?? null });
+            emitTrace(`\n→ ${name} ${argsStr}\n`, { type: 'tool_start', name, args: safeArgs });
             state.pendingTool.set(rec.toolCallId, { name, startedAt: Date.now() });
             return;
           }
@@ -237,14 +268,12 @@ export async function createAgent(config) {
             const ok = !rec.isError;
             const txt = resultText(rec.result);
             const size = typeof txt === 'string' ? txt.length : String(txt).length;
-            const preview = oneLine(txt, 120);
-            emitTrace(`← ${duration}ms ${ok ? 'ok' : 'error'} ${size} chars${preview ? ': ' + preview : ''}\n`, {
+            emitTrace(`← ${duration}ms ${ok ? 'ok' : 'error'} ${size} chars\n`, {
               type: 'tool_end',
               name,
               ok,
               durationMs: duration,
               chars: size,
-              preview,
             });
             return;
           }

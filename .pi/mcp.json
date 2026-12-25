@@ -3,14 +3,15 @@
   "autoEnableCodemode": false,
   "mcpServers": {
     "jina": {
-      "url": "https://mcp.jina.ai/v1",
+      "url": "https://mcp.jina.ai/v1?safety_filter=on",
       "headers": {
         "Authorization": "Bearer ${JINA_API_KEY}"
       },
       "exposure": "direct",
       "toolExposure": {
         "decide": "hidden",
-        "security_check": "hidden"
+        "security_check": "hidden",
+        "primer": "hidden"
       }
     }
   }

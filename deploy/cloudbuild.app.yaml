@@ -1,0 +1,20 @@
+# Build the dipsearch app image FROM the prebuilt weights image.
+# The builder pulls the ~33 GB base image, so it also needs a large disk.
+substitutions:
+  _IMAGE: us-docker.pkg.dev/research-df067/deepresearch/dipsearch:qwen4-35b-a3b-l4
+  _WEIGHTS_IMAGE: us-docker.pkg.dev/research-df067/deepresearch/qwen4-35b-a3b-weights:b13171-mix-8dc11a8
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --file=Dockerfile
+      - --build-arg=WEIGHTS_IMAGE=${_WEIGHTS_IMAGE}
+      - --tag=${_IMAGE}
+      - .
+images:
+  - ${_IMAGE}
+options:
+  machineType: E2_HIGHCPU_32
+  diskSizeGb: '500'
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s

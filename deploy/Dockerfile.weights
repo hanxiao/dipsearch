@@ -1,0 +1,78 @@
+# syntax=docker/dockerfile:1
+# One-time weights image for Qwen4-35B-A3B on Cloud Run L4.
+# Contains the llama.cpp CUDA12 portable bundle and the model shards under
+# /weights/qwen4-35b-a3b. Model and llama.cpp URLs come from deploy/models.json.
+FROM nvidia/cuda:12.8.1-runtime-ubuntu22.04
+
+ARG NODE_VERSION=22.22.3
+ARG DIPSEARCH_MODEL=qwen4-35b-a3b
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LD_LIBRARY_PATH=/opt/llama:/usr/local/cuda/lib64
+
+# llama.cpp portable bundle needs the CUDA 12 runtime and cuBLAS from the base
+# image, libssl3 (llama_openssl), and libgomp1/libatomic1 (C++ runtime).
+# Node 22 is installed here so the app image built FROM this image has node+npm.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl jq libgomp1 libssl3 libatomic1 passwd xz-utils \
+ && rm -rf /var/lib/apt/lists/* \
+ && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz \
+ && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
+ && rm -f /tmp/node.tar.xz \
+ && node --version \
+ && npm --version \
+ && groupadd --system --gid 10001 dipsearch \
+ && useradd --system --uid 10001 --gid dipsearch --create-home --home-dir /home/dipsearch --shell /bin/bash dipsearch
+
+COPY deploy/models.json /tmp/models.json
+
+SHELL ["/bin/bash", "-c"]
+
+# llama.cpp b13171-mix-8dc11a8 CUDA12 portable. The tar entries are ./<file>,
+# so --strip-components=1 puts llama-server and its .so files in /opt/llama.
+RUN set -euo pipefail; \
+    LLAMA_URL="$(jq -r '.llamaCppUrl' /tmp/models.json)"; \
+    echo "[weights] llama.cpp: $LLAMA_URL"; \
+    mkdir -p /opt/llama; \
+    curl -fsSL -C - --retry 5 --retry-delay 5 "$LLAMA_URL" -o /tmp/llama.tar.gz; \
+    tar -xzf /tmp/llama.tar.gz -C /opt/llama --strip-components=1; \
+    rm -f /tmp/llama.tar.gz; \
+    chmod +x /opt/llama/llama-server /opt/llama/llama-cli /opt/llama/llama-quantize; \
+    /opt/llama/llama-server --version || true
+
+# Resolve each download entry in deploy/models.json for DIPSEARCH_MODEL through
+# the Hugging Face tree API, then fetch the matching files into
+# /weights/<model>/ preserving their relative paths.
+RUN set -euo pipefail; \
+    model="$DIPSEARCH_MODEL"; \
+    target="/weights/$model"; \
+    mkdir -p "$target"; \
+    jq -r --arg id "$model" '.variants[$id].downloads[] | [.repo, .patterns] | @tsv' /tmp/models.json | \
+    while IFS=$'\t' read -r repo patterns; do \
+      [ -n "$repo" ] || continue; \
+      listing="$(mktemp)"; \
+      curl -fsSL --retry 5 --retry-delay 5 "https://huggingface.co/api/models/$repo/tree/main?recursive=true" -o "$listing"; \
+      for pat in $patterns; do \
+        while IFS=$'\t' read -r path size; do \
+          [ -n "$path" ] || continue; \
+          if [[ "$path" == $pat ]]; then \
+            mkdir -p "$target/$(dirname "$path")"; \
+            echo "[weights] $repo/$path -> $target/$path"; \
+            curl -fsSL -C - --retry 5 --retry-delay 5 -o "$target/$path" "https://huggingface.co/$repo/resolve/main/$path"; \
+            actual="$(stat -c %s "$target/$path")"; \
+            if [ "$size" != "0" ] && [ "$actual" != "$size" ]; then \
+              echo "[weights] size mismatch for $path: got $actual, expected $size" >&2; \
+              exit 1; \
+            fi; \
+          fi; \
+        done < <(jq -r '.[] | select(.type == "file") | [.path, .size] | @tsv' "$listing"); \
+      done; \
+      rm -f "$listing"; \
+    done; \
+    rm -f /tmp/models.json; \
+    test -x /opt/llama/llama-server; \
+    test -s "$target/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"; \
+    test -s "$target/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf"; \
+    test -s "$target/mmproj-F16.gguf"; \
+    echo "[weights] baked $(du -sh "$target" | cut -f1) in $target"

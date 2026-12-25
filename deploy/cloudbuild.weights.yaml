@@ -1,0 +1,23 @@
+# One-time build of the ~33 GB Qwen4-35B-A3B weights image with a large disk.
+# Run via deploy/cloudrun.sh weights or:
+#   gcloud builds submit --project research-df067 --config deploy/cloudbuild.weights.yaml \
+#     --substitutions=_IMAGE=us-docker.pkg.dev/research-df067/deepresearch/qwen4-35b-a3b-weights:b13171-mix-8dc11a8,_MODEL=qwen4-35b-a3b \
+#     --timeout 2h .
+substitutions:
+  _IMAGE: us-docker.pkg.dev/research-df067/deepresearch/qwen4-35b-a3b-weights:b13171-mix-8dc11a8
+  _MODEL: qwen4-35b-a3b
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --file=deploy/Dockerfile.weights
+      - --build-arg=DIPSEARCH_MODEL=${_MODEL}
+      - --tag=${_IMAGE}
+      - .
+images:
+  - ${_IMAGE}
+options:
+  machineType: E2_HIGHCPU_32
+  diskSizeGb: '500'
+  logging: CLOUD_LOGGING_ONLY
+timeout: 7200s

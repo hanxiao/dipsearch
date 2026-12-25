@@ -1,8 +1,16 @@
 .git
+.gitignore
 .env
+.env.example
 config
 runtime
 node_modules
 bench
 measurements
 test
+assets
+scripts
+README.md
+*.log
+.tmp
+.DS_Store

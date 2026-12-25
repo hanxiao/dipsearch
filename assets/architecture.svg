@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="dipsearch production deployment architecture">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#2b2a28"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#c2410c"/>
+    </marker>
+  </defs>
+
+  <!-- canvas -->
+  <rect x="0" y="0" width="1600" height="900" fill="#faf8f5"/>
+  <text x="60" y="62" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="36" font-weight="700" fill="#171614">dipsearch production deployment</text>
+
+  <!-- client -->
+  <rect x="42" y="388" width="205" height="204" rx="12" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
+  <text x="144.5" y="430" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="700" fill="#171614">Client</text>
+  <text x="144.5" y="470" text-anchor="middle" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="16" fill="#4b4844">deepsearch.jina.ai</text>
+  <text x="144.5" y="510" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#4b4844">OpenAI SDK</text>
+  <text x="144.5" y="548" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#7a746e">HTTPS</text>
+
+  <!-- request arrow -->
+  <line x1="247" y1="450" x2="517" y2="450" stroke="#2b2a28" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="383" y="432" text-anchor="middle" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="17" fill="#2b2a28">POST /v1/chat/completions</text>
+
+  <!-- SSE arrow -->
+  <line x1="520" y1="570" x2="253" y2="570" stroke="#2b2a28" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="386" y="552" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#2b2a28">SSE trace stream</text>
+
+  <!-- Artifact Registry -->
+  <rect x="40" y="676" width="290" height="72" rx="12" fill="#ffffff" stroke="#8a847d" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <text x="185" y="719" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600" fill="#3d3a36">Artifact Registry image</text>
+  <line x1="330" y1="712" x2="517" y2="712" stroke="#8a847d" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="422" y="698" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">deploy</text>
+
+  <!-- MCP tools -->
+  <rect x="790" y="88" width="300" height="80" rx="12" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
+  <text x="940" y="124" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="700" fill="#171614">Jina MCP tools</text>
+  <text x="940" y="152" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">search · read</text>
+
+  <!-- Cloud Run container -->
+  <rect x="520" y="204" width="840" height="556" rx="18" fill="#ffffff" stroke="#2b2a28" stroke-width="2.5"/>
+  <text x="548" y="248" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="700" fill="#171614">Cloud Run · L4 GPU</text>
+  <text x="1332" y="248" text-anchor="end" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#6b6560">min instances 1</text>
+
+  <!-- dipsearch -->
+  <rect x="548" y="280" width="784" height="320" rx="14" fill="#f4f1ec" stroke="#4b4844" stroke-width="2"/>
+  <text x="576" y="324" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="700" fill="#171614">dipsearch</text>
+  <text x="732" y="323" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="20" fill="#4b4844">Node + Pi SDK</text>
+  <text x="576" y="354" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">no built-in local tools</text>
+
+  <!-- input guard -->
+  <rect x="570" y="374" width="178" height="136" rx="12" fill="#fdf1e7" stroke="#c2410c" stroke-width="2"/>
+  <text x="659" y="433" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="700" fill="#171614">Input guard</text>
+  <text x="659" y="466" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#8a4a24">before agent</text>
+
+  <!-- research loop -->
+  <rect x="793" y="362" width="294" height="160" rx="14" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
+  <text x="940" y="430" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="700" fill="#171614">Research loop</text>
+  <text x="940" y="464" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#4b4844">Pi + native Jina MCP</text>
+  <text x="940" y="496" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#8a847d">multi-turn tool calls</text>
+
+  <!-- output guard -->
+  <rect x="1132" y="374" width="178" height="136" rx="12" fill="#fdf1e7" stroke="#c2410c" stroke-width="2"/>
+  <text x="1221" y="433" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="700" fill="#171614">Output guard</text>
+  <text x="1221" y="466" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#8a4a24">before answer</text>
+
+  <!-- stage arrows -->
+  <line x1="748" y1="442" x2="787" y2="442" stroke="#2b2a28" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="1087" y1="442" x2="1126" y2="442" stroke="#2b2a28" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- research loop <-> MCP tools -->
+  <line x1="940" y1="359" x2="940" y2="171" stroke="#2b2a28" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="954" y="242" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">tool calls</text>
+
+  <!-- research loop <-> llama-server -->
+  <line x1="940" y1="525" x2="940" y2="623" stroke="#2b2a28" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="954" y="572" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">loopback</text>
+
+  <!-- llama-server -->
+  <rect x="660" y="626" width="560" height="112" rx="12" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
+  <text x="940" y="668" text-anchor="middle" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="21" font-weight="700" fill="#171614">llama-server · 127.0.0.1 loopback</text>
+  <text x="940" y="704" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#4b4844">Qwen4-35B-A3B · 23 GB VRAM + CPU Engram offload</text>
+
+  <!-- guard arrows to Decisions -->
+  <line x1="600" y1="513" x2="600" y2="797" stroke="#c2410c" stroke-width="2.5" marker-start="url(#arrow-accent)" marker-end="url(#arrow-accent)"/>
+  <line x1="1280" y1="513" x2="1280" y2="797" stroke="#c2410c" stroke-width="2.5" marker-start="url(#arrow-accent)" marker-end="url(#arrow-accent)"/>
+
+  <!-- Decisions API -->
+  <rect x="520" y="800" width="840" height="68" rx="14" fill="#fdf1e7" stroke="#c2410c" stroke-width="2"/>
+  <text x="940" y="843" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#171614"><tspan font-weight="700">Jina Decisions API</tspan><tspan dx="12">·</tspan><tspan dx="8" font-size="19" fill="#8a4a24">jina-decision-v1 · security checks</tspan></text>
+</svg>

@@ -44,6 +44,11 @@ export function loadConfig() {
     aa_v5: meta.aa_v5 ?? null,
     thinkingLevel: process.env.DIPSEARCH_THINKING || 'off',
     jinaMcpUrl: process.env.JINA_MCP_URL || null,
+    localTools: envBool('DIPSEARCH_LOCAL_TOOLS', true),
+    compat: envBool('DIPSEARCH_COMPAT', false),
+    devUi: envBool('DIPSEARCH_DEV_UI', !envBool('DIPSEARCH_COMPAT', false)),
+    guardMode: process.env.DIPSEARCH_GUARD_MODE || 'enforce',
+    queueTimeoutMs: Math.max(1000, Number(process.env.DIPSEARCH_QUEUE_TIMEOUT_MS) || 120000),
     host: process.env.DIPSEARCH_HOST || '127.0.0.1',
     port: Number(process.env.DIPSEARCH_PORT || 8091),
   };

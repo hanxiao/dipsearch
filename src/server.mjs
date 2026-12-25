@@ -1,25 +1,29 @@
 // dipsearch server: Node 22 plain ESM, no web framework.
-// Routes: POST /v1/chat/completions, POST /v1/messages, GET /v1/models, GET /health, GET /.
+// Routes: POST /v1/chat/completions, POST /v1/messages, GET /v1/models, GET /v1/models/:id,
+// GET /health, GET /ping, GET / (local dev UI only).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { loadConfig, REPO_ROOT } from './config.mjs';
-import { createAgent } from './agent.mjs';
+import { composeSystemPrompt, createAgent } from './agent.mjs';
 import { preparePrompt } from './prompt.mjs';
+import { checkInput, checkOutput, REFUSAL_TEXT, scrubInternal } from './security.mjs';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
-const QUEUE_TIMEOUT_MS = 60000;
 const SYSTEM_PROMPT_PATH = path.join(REPO_ROOT, 'prompts', 'system.md');
 const SYSTEM_PROMPT_TEXT = fs.readFileSync(SYSTEM_PROMPT_PATH, 'utf8');
 const WEB_INDEX_PATH = path.join(REPO_ROOT, 'web', 'index.html');
 const ALLOW_DEFAULT_KEY = process.env.DIPSEARCH_ALLOW_DEFAULT_KEY === '1';
+const PUBLIC_MODELS = ['jina-deepsearch-v1', 'jina-deepsearch-v2'];
+const SEARCH_TOOL = /^(search_web|search_arxiv|search_ssrn|search_jina_blog|search_images)$/;
+const READ_TOOL = /^(read_url|capture_screenshot_url|extract_pdf|guess_datetime_url)$/;
 
 const config = loadConfig();
 if (!config.baseUrl) throw new Error('DIPSEARCH_BASE_URL is required (run deploy/up.sh or set it in .env)');
 const agent = await createAgent(config);
 
-// ---------- Semaphore (per variant, slots from config) ----------
+// ---------- Semaphore ----------
 class Semaphore {
   constructor(max) {
     this.max = max;
@@ -104,17 +108,17 @@ function sendJson(res, status, obj) {
 }
 
 function openaiError(res, status, message, type = 'invalid_request_error', code = null) {
-  sendJson(res, status, { error: { message, type, param: null, code } });
+  sendJson(res, status, { error: { message, type, param: null, code }, message });
 }
 
 function anthropicError(res, status, message, type = 'invalid_request_error') {
-  sendJson(res, status, { type: 'error', error: { type, message } });
+  sendJson(res, status, { type: 'error', error: { type, message }, message });
 }
 
 function sendError(res, format, status, message, opts = {}) {
   if (format === 'anthropic') {
     const type =
-      status === 401 ? 'authentication_error' : status === 404 ? 'not_found_error' : status === 429 ? 'rate_limit_error' : status >= 500 ? 'api_error' : 'invalid_request_error';
+      status === 401 ? 'authentication_error' : status === 404 ? 'not_found_error' : status === 402 ? 'permission_error' : status === 429 ? 'rate_limit_error' : status >= 500 ? 'api_error' : 'invalid_request_error';
     anthropicError(res, status, message, type);
   } else {
     const type = status === 401 ? 'authentication_error' : status === 429 ? 'rate_limit_error' : status >= 500 ? 'server_error' : 'invalid_request_error';
@@ -184,11 +188,34 @@ function parseImageMaxEdge(headers) {
   return n;
 }
 
+function requestedModel(body) {
+  const m = body?.model;
+  if (m == null || m === '' || m === 'dipsearch') return null;
+  return typeof m === 'string' ? m : '';
+}
+
+function isCompatModel(requested) {
+  if (config.compat) {
+    if (requested == null) return true;
+    return PUBLIC_MODELS.includes(requested) || requested.startsWith('jina-deepsearch-');
+  }
+  return requested != null && requested.startsWith('jina-deepsearch-');
+}
+
 function resolveVariant(model) {
   if (model == null || model === '' || model === 'dipsearch') return config;
   if (typeof model !== 'string') return null;
+  if (PUBLIC_MODELS.includes(model) || model.startsWith('jina-deepsearch-')) return config;
   const id = model.startsWith('dipsearch/') ? model.slice('dipsearch/'.length) : model;
-  return id === config.modelId || id === config.modelName ? config : null;
+  if (id === config.modelId || id === config.modelName) return config;
+  return null;
+}
+
+function echoModelFor(requested) {
+  if (requested == null) return config.compat ? 'jina-deepsearch-v2' : config.modelId;
+  if (PUBLIC_MODELS.includes(requested) || requested.startsWith('jina-deepsearch-')) return requested;
+  if (requested.startsWith('dipsearch/')) return requested.slice('dipsearch/'.length);
+  return requested;
 }
 
 function usageOpenAI(u) {
@@ -234,21 +261,110 @@ function writeSseEvent(res, event, obj) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(obj)}\n\n`);
 }
 
+function securityMessage(guard, fallback = 'request blocked by security policy') {
+  if (!guard) return fallback;
+  if (guard.status === 401) return 'Invalid Jina API key';
+  if (guard.status === 402) return 'Insufficient token balance for security check';
+  if (guard.status === 403) return 'Jina API key is not allowed to use security check';
+  if (guard.status === 429) return 'Rate limit exceeded';
+  if (guard.status === 503) return 'security check unavailable, request blocked';
+  if (guard.blocked) return guard.message || fallback;
+  return guard.message || fallback;
+}
+
+function sanitizeStructured(value, secrets, systemPrompt) {
+  if (value == null) return value;
+  if (typeof value === 'string') return scrubInternal(value, { secrets, systemPrompt });
+  if (Array.isArray(value)) return value.map((v) => sanitizeStructured(v, secrets, systemPrompt));
+  if (typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = sanitizeStructured(v, secrets, systemPrompt);
+    return out;
+  }
+  return value;
+}
+
+const INTERNAL_TERMS = [
+  /qwen4(?:[-_ ]?35b[-_ ]?a3b)?/gi,
+  /llama[-_. ]?server/gi,
+  /llama\.cpp/gi,
+  /@earendil-works/gi,
+  /\bPi SDK\b/gi,
+  /Cloud Run/gi,
+  /Artifact Registry/gi,
+];
+
+function securityStrategy() {
+  return {
+    secrets: [process.env.JINA_API_KEY, config.apiKey].filter(Boolean),
+    extra: INTERNAL_TERMS,
+  };
+}
+
+function queryText(value) {
+  if (Array.isArray(value)) return value.map((v) => String(v)).join(' ');
+  if (value == null) return '';
+  return String(value);
+}
+
+async function guardInput({ key, prepared, fullPrompt, format, res }) {
+  if (config.guardMode === 'off') return true;
+  let guard;
+  try {
+    guard = await checkInput({
+      key,
+      text: prepared.promptText,
+      systemText: prepared.system || '',
+      requestId: crypto.randomUUID(),
+    });
+  } catch (e) {
+    guard = { ok: false, status: 503, code: 'security_check_unavailable' };
+  }
+  if (guard && guard.ok) return true;
+  const status = guard?.status || (guard?.blocked ? 400 : 503);
+  const message = securityMessage(guard, 'request blocked by security policy');
+  sendError(res, format, status, message, { code: guard?.code || 'security_policy_blocked' });
+  return false;
+}
+
+async function guardOutput({ key, prepared, ans, fullPrompt }) {
+  if (config.guardMode === 'off') return { blocked: false, unavailable: false, answer: ans };
+  let guard;
+  try {
+    guard = await checkOutput({
+      key,
+      request: prepared.promptText,
+      response: ans,
+      systemPrompt: fullPrompt,
+      requestId: crypto.randomUUID(),
+    });
+  } catch (e) {
+    guard = { ok: false, status: 503, code: 'security_check_unavailable' };
+  }
+  if (guard && guard.ok) return { blocked: false, unavailable: false, answer: ans };
+  return {
+    blocked: Boolean(guard?.blocked),
+    unavailable: !guard?.blocked,
+    status: guard?.status || (guard?.blocked ? 400 : 503),
+    code: guard?.code || 'security_policy_blocked',
+    message: securityMessage(guard),
+    answer: REFUSAL_TEXT,
+  };
+}
+
 // ---------- Core run ----------
-async function runVariant({ format, variant, body, headers, key, res, stream }) {
+async function runVariant({ format, variant, body, headers, key, res, prepared, requested, stream }) {
   const redact = redactor([key, config.apiKey, process.env.JINA_API_KEY]);
   const imageMaxEdge = parseImageMaxEdge(headers);
   if (Number.isNaN(imageMaxEdge)) {
     throw Object.assign(new Error('X-Dipsearch-Image-Max-Edge must be an integer between 256 and 2048'), { status: 400 });
   }
-  let prepared;
-  try {
-    prepared = await preparePrompt(body, { format, variant });
-  } catch (e) {
-    throw Object.assign(e, { status: e.status || 400 });
-  }
+  const fullPrompt = composeSystemPrompt(SYSTEM_PROMPT_TEXT, prepared.system || null);
+  const clean = (text) => scrubInternal(text, { ...securityStrategy(), systemPrompt: fullPrompt });
 
-  const slot = semaphore.acquire(QUEUE_TIMEOUT_MS);
+  if (!(await guardInput({ key, prepared, fullPrompt, format, res }))) return;
+
+  const slot = semaphore.acquire(config.queueTimeoutMs);
   let clientGone = false;
   const onClose = () => {
     clientGone = true;
@@ -260,7 +376,7 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
     release = await slot.promise;
   } catch (e) {
     res.off('close', onClose);
-    throw Object.assign(new Error(e.code === 'QUEUE_TIMEOUT' ? 'server busy: queue wait exceeded 60s' : redact(e.message)), {
+    throw Object.assign(new Error(e.code === 'QUEUE_TIMEOUT' ? 'server busy: queue wait exceeded' : redact(e.message)), {
       status: e.code === 'QUEUE_TIMEOUT' ? 429 : 500,
     });
   }
@@ -277,7 +393,6 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
     release?.();
     release = null;
   };
-
   const onClientClose = () => {
     if (finished) return;
     aborted = true;
@@ -288,17 +403,30 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
   const startedCreated = Math.floor(Date.now() / 1000);
   const completionId = `chatcmpl-${crypto.randomBytes(12).toString('hex')}`;
   const messageId = `msg_${crypto.randomBytes(12).toString('hex')}`;
+  const legacy = format === 'openai' && isCompatModel(requested);
+  const legacyId = String(Date.now());
+  const legacyFingerprint = `fp_${crypto.randomBytes(8).toString('hex')}`;
+  const responseModel = echoModelFor(requested);
 
-  // Streaming state
   let anthropicBlockIndex = -1;
   let anthropicThinkingOpen = false;
   let anthropicTextOpen = false;
+  const visitedURLs = [];
+  const readURLs = [];
+  const seenUrls = new Set();
+  const addUrl = (u) => {
+    if (typeof u !== 'string' || !/^https?:\/\//i.test(u)) return;
+    if (seenUrls.has(u)) return;
+    seenUrls.add(u);
+    visitedURLs.push(u);
+    readURLs.push(u);
+  };
 
   const openAiInitial = {
     id: completionId,
     object: 'chat.completion.chunk',
     created: startedCreated,
-    model: variant.id,
+    model: responseModel,
     choices: [{ index: 0, delta: { role: 'assistant', content: '', reasoning_content: '' }, finish_reason: null }],
   };
 
@@ -310,7 +438,18 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
       'X-Accel-Buffering': 'no',
     });
     if (format === 'openai') {
-      writeSseData(res, openAiInitial);
+      if (legacy) {
+        writeSseData(res, {
+          id: legacyId,
+          object: 'chat.completion.chunk',
+          created: startedCreated,
+          model: responseModel,
+          system_fingerprint: legacyFingerprint,
+          choices: [{ index: 0, delta: { role: 'assistant', content: ' thinking', type: 'think' }, logprobs: null, finish_reason: null }],
+        });
+      } else {
+        writeSseData(res, openAiInitial);
+      }
     } else {
       writeSseEvent(res, 'message_start', {
         type: 'message_start',
@@ -318,7 +457,7 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
           id: messageId,
           type: 'message',
           role: 'assistant',
-          model: variant.id,
+          model: responseModel,
           content: [],
           stop_reason: null,
           stop_sequence: null,
@@ -330,17 +469,40 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
 
   const onTrace = (text, structured) => {
     if (!stream || aborted) return;
+    const safeText = clean(String(text ?? ''));
+    const safeStructured = structured ? sanitizeStructured(structured, securityStrategy(), fullPrompt) : null;
+    if (safeStructured?.type === 'tool_start' && safeStructured.args) {
+      if (READ_TOOL.test(safeStructured.name || '') && safeStructured.args.url) addUrl(safeStructured.args.url);
+    }
     if (format === 'openai') {
-      const delta = { reasoning_content: text };
-      const chunk = {
-        id: completionId,
-        object: 'chat.completion.chunk',
-        created: startedCreated,
-        model: variant.id,
-        choices: [{ index: 0, delta, finish_reason: null }],
-      };
-      if (structured) chunk.dipsearch = structured;
-      writeSseData(res, chunk);
+      if (legacy) {
+        const delta = { content: safeText, type: 'think' };
+        if (safeStructured?.type === 'tool_start' && SEARCH_TOOL.test(safeStructured.name || '') && safeStructured.args?.query) {
+          delta.query = queryText(safeStructured.args.query);
+        }
+        if (safeStructured?.type === 'tool_start' && READ_TOOL.test(safeStructured.name || '') && safeStructured.args?.url) {
+          delta.url = safeStructured.args.url;
+        }
+        writeSseData(res, {
+          id: legacyId,
+          object: 'chat.completion.chunk',
+          created: startedCreated,
+          model: responseModel,
+          system_fingerprint: legacyFingerprint,
+          choices: [{ index: 0, delta, logprobs: null, finish_reason: null }],
+        });
+      } else {
+        const delta = { content: '', reasoning_content: safeText };
+        const chunk = {
+          id: completionId,
+          object: 'chat.completion.chunk',
+          created: startedCreated,
+          model: responseModel,
+          choices: [{ index: 0, delta, finish_reason: null }],
+        };
+        if (safeStructured) chunk.dipsearch = safeStructured;
+        writeSseData(res, chunk);
+      }
     } else {
       if (!anthropicThinkingOpen && !anthropicTextOpen) {
         anthropicBlockIndex += 1;
@@ -351,11 +513,11 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
           content_block: { type: 'thinking', thinking: '', signature: '' },
         });
       }
-      if (anthropicThinkingOpen && text) {
+      if (anthropicThinkingOpen && safeText) {
         writeSseEvent(res, 'content_block_delta', {
           type: 'content_block_delta',
           index: anthropicBlockIndex,
-          delta: { type: 'thinking_delta', thinking: text },
+          delta: { type: 'thinking_delta', thinking: safeText },
         });
       }
     }
@@ -375,7 +537,7 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
     });
     result = await pi.promise;
   } catch (e) {
-    const message = redact(e.message || String(e));
+    const message = clean(redact(e.message || String(e)));
     finished = true;
     res.off('close', onClientClose);
     cleanup();
@@ -384,8 +546,19 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
     }
     if (!res.destroyed) {
       if (format === 'openai') {
-        writeSseData(res, { error: { message, type: 'server_error', param: null, code: null } });
-        res.write('data: [DONE]\n\n');
+        if (legacy) {
+          writeSseData(res, {
+            id: legacyId,
+            object: 'chat.completion.chunk',
+            created: startedCreated,
+            model: responseModel,
+            system_fingerprint: legacyFingerprint,
+            choices: [{ index: 0, delta: { content: `Error: ${message}`, type: 'text' }, logprobs: null, finish_reason: 'stop' }],
+          });
+        } else {
+          writeSseData(res, { error: { message, type: 'server_error', param: null, code: null } });
+          res.write('data: [DONE]\n\n');
+        }
       } else {
         writeSseEvent(res, 'error', { type: 'error', error: { type: 'api_error', message } });
       }
@@ -397,42 +570,75 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
   finished = true;
   res.off('close', onClientClose);
   cleanup();
+
   const stats = statsOf(result);
   const finishReason = result.stopReason === 'length' ? 'length' : 'stop';
-  const ans = result.finalText || '';
+  const rawAnswer = result.finalText || '';
+  const outputGuard = await guardOutput({ key, prepared, ans: rawAnswer, fullPrompt });
+  if (outputGuard.unavailable && !stream) {
+    throw Object.assign(new Error('security check unavailable, request blocked'), {
+      status: outputGuard.status || 503,
+      code: outputGuard.code || 'security_check_unavailable',
+    });
+  }
+  const ans = outputGuard.blocked || outputGuard.unavailable ? REFUSAL_TEXT : scrubInternal(rawAnswer, securityStrategy());
+  const traceOut =
+    outputGuard.blocked || outputGuard.unavailable ? '' : scrubInternal(result.trace || '', { ...securityStrategy(), systemPrompt: fullPrompt });
   const usage = usageOpenAI(result.usage);
 
   if (!stream) {
     if (format === 'openai') {
-      sendJson(res, 200, {
-        id: completionId,
-        object: 'chat.completion',
-        created: startedCreated,
-        model: variant.id,
-        choices: [
-          {
-            index: 0,
-            message: { role: 'assistant', content: ans, reasoning_content: result.trace },
-            finish_reason: finishReason,
-          },
-        ],
-        usage,
-        dipsearch: { trace: result.traceEvents, trace_text: result.trace, stats },
-      });
+      if (legacy) {
+        sendJson(res, 200, {
+          id: legacyId,
+          object: 'chat.completion',
+          created: startedCreated,
+          model: responseModel,
+          system_fingerprint: legacyFingerprint,
+          choices: [
+            {
+              index: 0,
+              message: { role: 'assistant', content: ans, type: 'text', annotations: [] },
+              logprobs: null,
+              finish_reason: finishReason,
+            },
+          ],
+          usage,
+          visitedURLs,
+          readURLs,
+          numURLs: visitedURLs.length,
+        });
+      } else {
+        sendJson(res, 200, {
+          id: completionId,
+          object: 'chat.completion',
+          created: startedCreated,
+          model: responseModel,
+          choices: [
+            {
+              index: 0,
+              message: { role: 'assistant', content: ans, reasoning_content: traceOut },
+              finish_reason: finishReason,
+            },
+          ],
+          usage,
+          dipsearch: { trace: outputGuard.blocked || outputGuard.unavailable ? [] : result.traceEvents, trace_text: traceOut, stats },
+        });
+      }
     } else {
       const content = [];
-      if (result.trace) content.push({ type: 'thinking', thinking: result.trace, signature: 'dipsearch' });
+      if (traceOut) content.push({ type: 'thinking', thinking: traceOut, signature: 'dipsearch' });
       content.push({ type: 'text', text: ans });
       sendJson(res, 200, {
         id: messageId,
         type: 'message',
         role: 'assistant',
-        model: variant.id,
+        model: responseModel,
         content,
         stop_reason: finishReason === 'length' ? 'max_tokens' : 'end_turn',
         stop_sequence: null,
         usage: usageAnthropic(result.usage),
-        dipsearch: { trace: result.traceEvents, stats },
+        dipsearch: { trace: outputGuard.blocked || outputGuard.unavailable ? [] : result.traceEvents, stats },
       });
     }
     return;
@@ -441,12 +647,29 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
   if (res.destroyed) return;
 
   if (format === 'openai') {
+    if (legacy) {
+      writeSseData(res, {
+        id: legacyId,
+        object: 'chat.completion.chunk',
+        created: startedCreated,
+        model: responseModel,
+        system_fingerprint: legacyFingerprint,
+        choices: [{ index: 0, delta: { content: ans, type: 'text' }, logprobs: null, finish_reason: finishReason }],
+        usage,
+        visitedURLs,
+        readURLs,
+        numURLs: visitedURLs.length,
+        annotations: [],
+      });
+      res.end();
+      return;
+    }
     for (const piece of chunkString(ans, 200)) {
       writeSseData(res, {
         id: completionId,
         object: 'chat.completion.chunk',
         created: startedCreated,
-        model: variant.id,
+        model: responseModel,
         choices: [{ index: 0, delta: { content: piece }, finish_reason: null }],
       });
     }
@@ -455,7 +678,7 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
       id: completionId,
       object: 'chat.completion.chunk',
       created: startedCreated,
-      model: variant.id,
+      model: responseModel,
       choices: [{ index: 0, delta: {}, finish_reason: finishReason }],
       dipsearch: { type: 'final', stats },
     };
@@ -466,7 +689,7 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
         id: completionId,
         object: 'chat.completion.chunk',
         created: startedCreated,
-        model: variant.id,
+        model: responseModel,
         choices: [],
         usage,
       });
@@ -476,7 +699,6 @@ async function runVariant({ format, variant, body, headers, key, res, stream }) 
     return;
   }
 
-  // Anthropic streaming: close thinking block, then text block, then message_delta / message_stop.
   if (anthropicThinkingOpen) {
     writeSseEvent(res, 'content_block_delta', {
       type: 'content_block_delta',
@@ -542,22 +764,53 @@ async function handleCompletion(req, res, format) {
     return;
   }
 
-  const variant = resolveVariant(body.model);
+  const requested = requestedModel(body);
+  if (requested === '') {
+    sendError(res, format, 400, 'model must be a string', { code: 'invalid_model' });
+    return;
+  }
+  const variant = resolveVariant(requested);
   if (!variant) {
     sendError(res, format, 404, `unknown model: ${body.model ?? '(missing)'}`, { code: 'model_not_found' });
     return;
   }
 
+  let prepared;
+  try {
+    prepared = await preparePrompt(body, { format, variant });
+  } catch (e) {
+    sendError(res, format, e.status || 400, e.message);
+    return;
+  }
+
   const stream = body.stream === true;
   try {
-    await runVariant({ format, variant, body, headers: req.headers, key, res, stream });
+    await runVariant({ format, variant, body, headers: req.headers, key, res, prepared, requested, stream });
   } catch (e) {
     const message = redactor([key, config.apiKey])(e.message || String(e));
-    sendError(res, format, e.status || 500, message);
+    sendError(res, format, e.status || 500, message, { code: e.code || null });
   }
 }
 
+const PUBLIC_MODEL_META = {
+  'jina-deepsearch-v1': { created: 1686935002 },
+  'jina-deepsearch-v2': { created: 1717987200 },
+};
+
+function publicModelObject(id) {
+  return {
+    id,
+    object: 'model',
+    created: PUBLIC_MODEL_META[id]?.created ?? 0,
+    owned_by: 'jina-ai',
+  };
+}
+
 function handleModels(res) {
+  if (config.compat) {
+    sendJson(res, 200, { object: 'list', data: PUBLIC_MODELS.map(publicModelObject) });
+    return;
+  }
   sendJson(res, 200, {
     object: 'list',
     data: [
@@ -576,7 +829,37 @@ function handleModels(res) {
   });
 }
 
+function handleModelDetail(res, id) {
+  if (config.compat) {
+    if (!PUBLIC_MODELS.includes(id)) {
+      sendError(res, 'openai', 404, `unknown model: ${id}`, { code: 'model_not_found' });
+      return;
+    }
+    sendJson(res, 200, publicModelObject(id));
+    return;
+  }
+  if (id !== config.modelId && id !== config.modelName && id !== `dipsearch/${config.modelId}`) {
+    sendError(res, 'openai', 404, `unknown model: ${id}`, { code: 'model_not_found' });
+    return;
+  }
+  sendJson(res, 200, {
+    id: config.modelId,
+    object: 'model',
+    created: 0,
+    owned_by: 'dipsearch',
+    label: config.label,
+    context_window: config.contextWindow,
+    vision: config.vision,
+    slots: config.slots,
+    aa_v5: config.aa_v5,
+  });
+}
+
 function handleHealth(res) {
+  if (config.compat) {
+    sendJson(res, 200, { status: 'ok' });
+    return;
+  }
   sendJson(res, 200, {
     status: 'ok',
     service: 'dipsearch',
@@ -594,9 +877,9 @@ function handleHealth(res) {
 }
 
 function handleIndex(res) {
-  if (!fs.existsSync(WEB_INDEX_PATH)) {
+  if (!config.devUi || !fs.existsSync(WEB_INDEX_PATH)) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('web/index.html not found');
+    res.end('not found');
     return;
   }
   const html = fs.readFileSync(WEB_INDEX_PATH);
@@ -616,7 +899,15 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   try {
     if (req.method === 'GET' && p === '/health') return handleHealth(res);
+    if (req.method === 'GET' && p === '/ping') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('pone');
+      return;
+    }
     if (req.method === 'GET' && p === '/v1/models') return handleModels(res);
+    if (req.method === 'GET' && p.startsWith('/v1/models/')) {
+      return handleModelDetail(res, decodeURIComponent(p.slice('/v1/models/'.length)));
+    }
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) return handleIndex(res);
     if (req.method === 'POST' && p === '/v1/chat/completions') return await handleCompletion(req, res, 'openai');
     if (req.method === 'POST' && p === '/v1/messages') return await handleCompletion(req, res, 'anthropic');
@@ -632,5 +923,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(config.port, config.host, () => {
-  console.log(`dipsearch listening on http://${config.host}:${config.port} model: ${config.modelId}`);
+  console.log(`dipsearch listening on http://${config.host}:${config.port} model: ${config.modelId} compat=${config.compat} localTools=${config.localTools}`);
 });
