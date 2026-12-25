@@ -3,6 +3,26 @@
 a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-DeepResearch) with the 2026.12 stack, reducing from 8,772 to 1,256 LOC.
 <p align="center"><img src="assets/architecture.svg" alt="dipsearch architecture"></p>
 
+## Run locally
+
+```bash
+npm install
+deploy/up.sh                 # qwen4-35b-a3b on one L4 Spot VM, writes .env
+scripts/serve.sh start       # http://127.0.0.1:8091
+JINA_API_KEY=jina_... node test/sdk-openai.mjs
+JINA_API_KEY=jina_... node test/sdk-anthropic.mjs
+```
+
+Point `.env` at any existing llama.cpp, vLLM, or SGLang server to skip GCP. Local runs default to `DIPSEARCH_LOCAL_TOOLS=1`.
+
+Docker requires the weights base image first:
+
+```bash
+docker build -f deploy/Dockerfile.weights --build-arg DIPSEARCH_MODEL=qwen4-35b-a3b -t qwen4-35b-a3b-weights:b13171-mix-8dc11a8 .
+docker build --build-arg WEIGHTS_IMAGE=qwen4-35b-a3b-weights:b13171-mix-8dc11a8 -t dipsearch .
+docker run --rm -p 127.0.0.1:8091:8080 --env-file .env dipsearch
+```
+
 ## API
 
 | Endpoint | Purpose |
@@ -13,7 +33,7 @@ a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-
 | `GET /v1/models/:id` | model detail |
 | `GET /health`, `GET /ping` | Cloud Run and DeepSearch health probes |
 
-Auth uses a Jina API key supplied by the caller through `Authorization: Bearer jina_...`, `x-api-key`, or `X-Jina-API-Key`. The key stays in memory and is sent only to the Jina decisions API and Jina MCP. `model` may be omitted, `dipsearch`, the active model id, or `dipsearch/<id>`.
+Auth uses a [Jina API key](https://jina.ai/api-dashboard/key-manager/) supplied by the caller through `Authorization: Bearer jina_...`, `x-api-key`, or `X-Jina-API-Key`. The key stays in memory and is sent only to the Jina decisions API and Jina MCP. `model` may be omitted, `dipsearch`, the active model id, or `dipsearch/<id>`.
 
 OpenAI streams carry trace in `delta.reasoning_content`, answer text in `delta.content`, and structured trace events in `dipsearch`, then end with `data: [DONE]`. Anthropic streams use `thinking` and `text` blocks. Non-stream responses return the trace, answer, and accumulated usage. Prior turns are flattened into `<conversation_history>`. Caller tools are ignored. Limits are 600 s per run and 10 MB per request.
 
@@ -50,26 +70,6 @@ deploy/cloudrun.sh release   # app build and deploy
 ```
 
 The script defaults to Artifact Registry `us/deepresearch`, service `node-deep-research`, and tags `b13171-mix-8dc11a8` / `qwen4-35b-a3b-l4`. Set `DIPSEARCH_SERVICE_ACCOUNT=deep-research-cloud-run@research-df067.iam.gserviceaccount.com` for the production runtime account.
-
-## Run locally
-
-```bash
-npm install
-deploy/up.sh                 # qwen4-35b-a3b on one L4 Spot VM, writes .env
-scripts/serve.sh start       # http://127.0.0.1:8091
-JINA_API_KEY=jina_... node test/sdk-openai.mjs
-JINA_API_KEY=jina_... node test/sdk-anthropic.mjs
-```
-
-Point `.env` at any existing llama.cpp, vLLM, or SGLang server to skip GCP. Local runs default to `DIPSEARCH_LOCAL_TOOLS=1`.
-
-Docker requires the weights base image first:
-
-```bash
-docker build -f deploy/Dockerfile.weights --build-arg DIPSEARCH_MODEL=qwen4-35b-a3b -t qwen4-35b-a3b-weights:b13171-mix-8dc11a8 .
-docker build --build-arg WEIGHTS_IMAGE=qwen4-35b-a3b-weights:b13171-mix-8dc11a8 -t dipsearch .
-docker run --rm -p 127.0.0.1:8091:8080 --env-file .env dipsearch
-```
 
 ## Tests
 
