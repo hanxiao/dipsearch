@@ -1,6 +1,6 @@
-# dipsearch
+<h1 align="center"><img src="assets/logo.svg" width="48" alt=""> dipsearch architecture</h1>
 
-![dipsearch architecture](assets/architecture.svg)
+<p align="center"><img src="assets/architecture.svg" alt="dipsearch architecture"></p>
 
 a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-DeepResearch) with the 2026.12 stack.
 
