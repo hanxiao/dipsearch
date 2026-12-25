@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = `Usage: JINA_API_KEY=... node bench/frames.mjs [options]
 
-  --subset <path>        question subset (default: measurements/frames-mini.json)
-  --out <path>           results output (default: measurements/frames-mini-results.json)
+  --subset <path>        question subset (default: bench/frames-mini.json)
+  --out <path>           results output (default: bench/frames-mini-results.json)
   --judge-model <model>  grader model (default: gemini-4-neon)
   --judge <0|1>          grade answers with the judge model (default: 1)
   --concurrency <n>      parallel questions (default: 4)
@@ -27,8 +27,8 @@ if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(USAGE);
   process.exit(0);
 }
-const OUT_PATH = arg('out', path.join(ROOT, 'measurements', 'frames-mini-results.json'));
-const SUBSET_PATH = arg('subset', path.join(ROOT, 'measurements', 'frames-mini.json'));
+const OUT_PATH = arg('out', path.join(ROOT, 'bench', 'frames-mini-results.json'));
+const SUBSET_PATH = arg('subset', path.join(ROOT, 'bench', 'frames-mini.json'));
 const JUDGE_MODEL = arg('judge-model', 'gemini-4-neon');
 const CONCURRENCY = Math.max(1, Number(arg('concurrency', '4')));
 const QUESTION_TIMEOUT_MS = Number(arg('timeout', '180000'));

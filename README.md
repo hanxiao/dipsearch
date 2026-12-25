@@ -37,7 +37,7 @@ The input pack runs before the slot semaphore and before SSE headers. The output
 | Muse-Glimmer-1.5-30B | UD-Q4_K_XL + dflash2 | no | 115,968 | 34 | 4/8 |
 | Nanbeige4.3-3B | Q4_K_M + DFlash2 | no | 69,632 | 15 | 2/8 |
 
-FRAMES-mini-8 samples 8 questions from `google/frames-benchmark` with seed 20261224; raw outputs are in `measurements/`.
+FRAMES-mini-8 samples 8 questions from `google/frames-benchmark` with seed 20261224; benchmark scripts, subsets, and raw outputs live in `bench/`.
 
 ## Deploy
 

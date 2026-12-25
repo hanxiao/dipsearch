@@ -1,6 +1,6 @@
 {
   "dataset": "google/frames-benchmark",
-  "subset": "measurements/frames-mini.json",
+  "subset": "bench/frames-mini.json",
   "n": 8,
   "judge_model": "gemini-4-neon",
   "started_at": "2026-12-24T22:51:20.451Z",

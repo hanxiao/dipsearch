@@ -112,7 +112,7 @@
   },
   "frames_mini": {
     "dataset": "google/frames-benchmark",
-    "subset": "measurements/frames-mini.json",
+    "subset": "bench/frames-mini.json",
     "questions": 8,
     "seed": 20261224,
     "judge_model": "gemini-4-neon",
@@ -153,7 +153,7 @@
         "mean_tool_calls": 10.75
       }
     },
-    "raw": "measurements/frames-mini-results.json"
+    "raw": "bench/frames-mini-results.json"
   },
   "deepresearch_question": "What is the title of the most recent Jina AI blog post, and what does it announce? Cite the exact URL.",
   "sdk_tests": {
