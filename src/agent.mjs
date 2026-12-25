@@ -14,6 +14,7 @@ import {
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import { REPO_ROOT } from './config.mjs';
+import { capToolResultContent, computeContextBudgets, estimateToolsTokens, fitMessagesToBudget } from './context.mjs';
 
 const MCP_TEMPLATE = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.pi', 'mcp.json'), 'utf8'));
 const REQUEST_TIMEOUT_MS = 600000;
@@ -61,6 +62,10 @@ export async function createAgent(config) {
     allowModelNetwork: false,
     refreshOnCreate: false,
   });
+  const baseBudgets = computeContextBudgets({
+    contextWindow: config.contextWindow,
+    maxTokens: config.maxTokens,
+  });
   runtime.registerProvider('dipsearch', {
     name: 'dipsearch',
     api: 'openai-completions',
@@ -71,7 +76,7 @@ export async function createAgent(config) {
       type: 'chat', id: config.modelName, name: config.label, reasoning: false,
       input: config.vision ? ['text', 'image'] : ['text'],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-      contextWindow: config.contextWindow, maxTokens: config.maxTokens,
+      contextWindow: config.contextWindow, maxTokens: baseBudgets.effectiveMaxTokens,
       compat: { supportsDeveloperRole: false, supportsReasoningEffort: false },
       ...(config.vision ? { inputLimits: { images: { resize: IMAGE_RESIZE } } } : {}),
     }],
@@ -100,17 +105,40 @@ export async function createAgent(config) {
           defaultTools: config.localTools ? ['read', 'bash', 'edit', 'write'] : [],
           compaction: {
             enabled: true,
-            reserveTokens: Math.min(8192, Math.floor(config.contextWindow * 0.2)),
-            keepRecentTokens: Math.min(12288, Math.floor(config.contextWindow * 0.3)),
+            reserveTokens: Math.min(8192, Math.floor(config.contextWindow * 0.25)),
+            keepRecentTokens: Math.min(12288, Math.floor(config.contextWindow * 0.25)),
           },
           images: { autoResize: true },
         });
         const mcpConfig = mcpConfigFor({ jinaKey, vision: config.vision, url: jinaMcpUrl });
         const fullPrompt = composeSystemPrompt(systemPromptText, callerSystemText);
+        const resolveBudgets = (pi) => {
+          const activeNames = new Set(pi.getActiveTools?.() || []);
+          const activeTools = (pi.getAllTools?.() || []).filter((t) => activeNames.has(t.name));
+          return computeContextBudgets({
+            contextWindow: config.contextWindow,
+            maxTokens: config.maxTokens,
+            systemPromptText: fullPrompt,
+            toolCount: activeTools.length || 12,
+            toolsTokens: activeTools.length > 0 ? estimateToolsTokens(activeTools) : null,
+          });
+        };
         const loader = new DefaultResourceLoader({
           cwd: reqDir, agentDir: reqDir, settingsManager,
           extensionFactories: [
-            (pi) => pi.on('before_agent_start', () => ({ systemPrompt: fullPrompt })),
+            (pi) => {
+              pi.on('before_agent_start', () => ({ systemPrompt: fullPrompt }));
+              pi.on('tool_result', (event) => {
+                const { maxToolResultBytes } = resolveBudgets(pi);
+                const { content, truncated } = capToolResultContent(event.content, maxToolResultBytes);
+                return truncated ? { content } : undefined;
+              });
+              pi.on('context', (event) => {
+                const { messageBudget } = resolveBudgets(pi);
+                const fitted = fitMessagesToBudget(event.messages, messageBudget);
+                return fitted ? { messages: fitted } : undefined;
+              });
+            },
             createMcpExtension({ loadConfig: () => mcpConfig, logPath: path.join(reqDir, 'mcp.log') }),
           ],
           noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true,
