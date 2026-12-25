@@ -1,12 +1,7 @@
-<h1 align="center"><img src="assets/logo.svg" width="48" alt=""> dipsearch architecture</h1>
-
-<p align="center"><img src="assets/architecture.svg" alt="dipsearch architecture"></p>
+<h1 align="center"><img src="assets/logo.svg" width="48" alt=""><br>dipsearch</h1>
 
 a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-DeepResearch) with the 2026.12 stack.
-
-[github.com/jina-ai/node-DeepResearch](https://github.com/jina-ai/node-DeepResearch) -> [github.com/hanxiao/dipsearch](https://github.com/hanxiao/dipsearch)
-
-[deepsearch.jina.ai](https://deepsearch.jina.ai) -> same endpoint, served by dipsearch on Cloud Run L4.
+<p align="center"><img src="assets/architecture.svg" alt="dipsearch architecture"></p>
 
 ## API
 
