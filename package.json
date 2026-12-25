@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A minimum rewrite of 2025.2 node-deepresearch with the 2026.12 stack: Pi 1.11.0 SDK, native Jina MCP, Qwen4-35B-A3B on Cloud Run L4, and jina-decision-v1 security checks.",
+  "description": "A minimum rewrite of 2025.2 node-deepresearch with the 2026.12 stack.",
   "engines": {
     "node": ">=22"
   },
@@ -23,12 +23,8 @@
   "keywords": [
     "deep-research",
     "minimum-rewrite",
-    "pi-sdk",
-    "jina-mcp",
-    "cloud-run",
-    "qwen4",
-    "openai-compatible",
-    "anthropic-compatible"
+    "node-deepresearch",
+    "cloud-run"
   ],
   "repository": {
     "type": "git",
