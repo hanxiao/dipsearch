@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Minimal deep-research server: Pi SDK + native Jina MCP on one open model, OpenAI + Anthropic compatible APIs.",
+  "description": "A minimum rewrite of 2025.2 node-deepresearch with the 2026.12 stack: Pi 1.11.0 SDK, native Jina MCP, Qwen4-35B-A3B on Cloud Run L4, and jina-decision-v1 security checks.",
   "engines": {
     "node": ">=22"
   },
@@ -19,5 +19,19 @@
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.11.0"
+  },
+  "keywords": [
+    "deep-research",
+    "minimum-rewrite",
+    "pi-sdk",
+    "jina-mcp",
+    "cloud-run",
+    "qwen4",
+    "openai-compatible",
+    "anthropic-compatible"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hanxiao/dipsearch.git"
   }
 }
