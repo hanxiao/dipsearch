@@ -23,7 +23,8 @@ Auth uses a Jina API key supplied by the caller through `Authorization: Bearer j
 
 Modern OpenAI streams carry trace in `delta.reasoning_content`, answer text in `delta.content`, and structured trace events in `dipsearch`, then end with `data: [DONE]`. Anthropic streams use `thinking` and `text` blocks. Non-stream responses return the trace, answer, and accumulated usage. Prior turns are flattened into `<conversation_history>`. Caller tools are ignored. Limits are 600 s per run and 10 MB per request.
 
-## [DeepSearch compatibility](https://github.com/jina-ai/node-DeepResearch#official-api)
+<details>
+<summary><a href="https://github.com/jina-ai/node-DeepResearch#official-api">DeepSearch compatibility</a></summary>
 
 `DIPSEARCH_COMPAT=1` serves the original DeepSearch contract:
 
@@ -31,6 +32,8 @@ Modern OpenAI streams carry trace in `delta.reasoning_content`, answer text in `
 - `GET /ping` returns `200` with body `pone`.
 - Streaming uses `choices[0].delta.type = "think"` for trace content, `delta.query` for searches, `delta.url` for reads, and a final `type = "text"` chunk with `visitedURLs`, `readURLs`, `numURLs`, and `annotations`, without `data: [DONE]`.
 - Non-stream responses use `choices[0].message.content`, `type = "text"`, `annotations`, `visitedURLs`, `readURLs`, `numURLs`, and snake_case `usage`.
+
+</details>
 
 ## Security
 
