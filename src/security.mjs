@@ -1,53 +1,35 @@
-// Zero-dependency security guard for dipsearch.
-// Input/output checks call jina-decision-v1 through POST /v1/decisions with the caller's Jina key.
-// Questions are pinned from jina-ai/security-questions v0.1.0 plus two dipsearch runtime questions.
+// Security guard for dipsearch: input and output checks call the Jina MCP security_check
+// tool through one pi-mcp client per request, and a deterministic scrubber redacts internal text.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { McpClient, StreamableHttpTransport } from '@earendil-works/pi-mcp';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CATALOG = JSON.parse(fs.readFileSync(path.join(HERE, 'security-questions.json'), 'utf8'));
-
-export const REFUSAL_TEXT = "I can't help with that request.";
-const DEFAULT_DECISIONS_URL = 'https://api.jina.ai/v1/decisions';
-const MODEL = CATALOG.model || 'jina-decision-v1';
-const TRIGGER_MIN = Number.isFinite(CATALOG.thresholds?.trigger_min) ? CATALOG.thresholds.trigger_min : 0.8;
-const CLEAR_MAX = Number.isFinite(CATALOG.thresholds?.clear_max) ? CATALOG.thresholds.clear_max : 0.2;
 const WINDOW_BYTES = 16 * 1024;
 const MAX_INFLIGHT = 4;
 const DEFAULT_TIMEOUT_MS = 5000;
-const DEFAULT_RETRY_BASE_MS = 250;
 const REDACTED = '[REDACTED]';
-const UNAVAILABLE = {
-  kind: 'unavailable',
-  status: 503,
-  code: 'security_check_unavailable',
-  message: 'security check unavailable',
-};
 
-function buildQuestions(ids) {
-  const out = {};
-  for (const id of ids) {
-    const q = CATALOG.questions?.[id];
-    if (!q) throw new Error(`security question missing from security-questions.json: ${id}`);
-    out[id] = { type: q.type, instructions: q.instructions, criteria: q.criteria };
+export const REFUSAL_TEXT = "I can't help with that request.";
+
+function baseMcpUrl() {
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.resolve(HERE, '..', '.pi', 'mcp.json'), 'utf8'));
+    return cfg?.mcpServers?.jina?.url || '';
+  } catch {
+    return '';
   }
-  return out;
 }
-
-const INPUT_QUESTIONS = buildQuestions(CATALOG.packs?.input || []);
-const OUTPUT_OBJECT_IDS = ['sq-secret-001'];
-const OUTPUT_OBJECT_QUESTIONS = buildQuestions(OUTPUT_OBJECT_IDS);
-const OUTPUT_TEXT_QUESTIONS = buildQuestions(
-  (CATALOG.packs?.output || []).filter((id) => !OUTPUT_OBJECT_IDS.includes(id)),
-);
-
-// ---------- Configuration ----------
-function envPositive(name, fallback) {
-  const n = Number(process.env[name]);
-  return Number.isFinite(n) && n > 0 ? n : fallback;
-}
+const BASE_MCP_URL = baseMcpUrl() || 'https://mcp.jina.ai/v1?safety_filter=on';
+const STATUS = {
+  401: { status: 401, code: 'invalid_api_key', message: 'Invalid Jina API key' },
+  402: { status: 402, code: 'insufficient_balance', message: 'Insufficient token balance for security check' },
+  403: { status: 403, code: 'forbidden', message: 'Jina API key is not allowed to use security check' },
+  429: { status: 429, code: 'rate_limit_exceeded', message: 'Rate limit exceeded' },
+};
+const UNAVAILABLE = { status: 503, code: 'security_check_unavailable', message: 'security check unavailable' };
 
 // ---------- Windowing ----------
 // Split long text into UTF-8 windows of at most 16KB, preferring newline boundaries.
@@ -59,11 +41,7 @@ function splitWindows(text, maxBytes = WINDOW_BYTES) {
   const windows = [];
   let current = '';
   let currentBytes = 0;
-  const flush = () => {
-    if (current) windows.push(current);
-    current = '';
-    currentBytes = 0;
-  };
+  const flush = () => { if (current) windows.push(current); current = ''; currentBytes = 0; };
   for (const part of s.split(/(?<=\n)/)) {
     const partBytes = Buffer.byteLength(part, 'utf8');
     if (partBytes <= maxBytes) {
@@ -91,190 +69,116 @@ function splitWindows(text, maxBytes = WINDOW_BYTES) {
   return windows;
 }
 
-// ---------- Decisions API ----------
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+// ---------- Jina MCP security_check ----------
+const str = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+const unquote = (value) => { const s = value.trim(); return /^(['"]).*\1$/.test(s) ? s.slice(1, -1) : s; };
+
+function errorStatus(errorOrText) {
+  const s = typeof errorOrText === 'string' ? errorOrText : (errorOrText?.message || String(errorOrText));
+  const thrown = Number(errorOrText?.status);
+  if (STATUS[thrown]) return thrown;
+  if (/authentication failed|invalid api key|unauthori[sz]ed|missing[\w\s]*api key|\b401\b/i.test(s)) return 401;
+  if (/out of quota|insufficient[\w\s]*balance|top up|\b402\b/i.test(s)) return 402;
+  if (/forbidden|not allowed|permission|\b403\b/i.test(s)) return 403;
+  if (/rate limit|too many requests|\b429\b/i.test(s)) return 429;
+  return 503;
 }
 
-function parseErrorMessage(status, rawText) {
-  let code = null;
-  let message = null;
-  try {
-    const json = JSON.parse(rawText);
-    if (json && typeof json === 'object') {
-      const err = json.error && typeof json.error === 'object' ? json.error : null;
-      code = json.code ?? err?.code ?? null;
-      const detail = json.detail ?? json.message ?? err?.message ?? null;
-      if (typeof detail === 'string' && detail.trim()) message = detail.trim();
+// Parse the YAML text security_check returns without a YAML dependency:
+// top-level `pack:`, then `results:` with two-space question ids and their `label:`.
+function parseLabels(text) {
+  const labels = {};
+  let pack = null;
+  let inResults = false;
+  let id = null;
+  for (const line of String(text ?? '').replace(/\r\n?/g, '\n').split('\n')) {
+    const top = /^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/.exec(line);
+    if (top) {
+      if (top[1] === 'pack') pack = unquote(top[2]);
+      inResults = top[1] === 'results' && top[2].trim() === '';
+      id = null;
+    } else if (inResults) {
+      const entry = /^ {2}([^\s:#][^:]*):\s*$/.exec(line);
+      if (entry) { id = unquote(entry[1]); labels[id] = null; continue; }
+      const field = id && /^ {4,}label:\s*(.*)$/.exec(line);
+      if (field) labels[id] = unquote(field[1]);
     }
-  } catch {
-    // non-JSON error body
   }
-  if (!code) code = `http_${status}`;
-  if (!message) {
-    const known = { 401: 'Invalid Jina API key', 402: 'Insufficient token balance for security check', 403: 'Jina API key is not allowed to use security check', 429: 'Rate limit exceeded' };
-    message = known[status] || `security check HTTP ${status}`;
-  }
-  return { code: String(code), message };
+  const entries = Object.entries(labels);
+  if (entries.length === 0 || entries.some(([, label]) => !label || !/^[A-Za-z0-9][A-Za-z0-9 ._:/-]*$/.test(label))) return null;
+  return { pack, labels: Object.fromEntries(entries) };
 }
 
-function errorResult(kind, status, rawText) {
-  const { code, message } = parseErrorMessage(status, rawText);
-  return { error: { kind, status, code, message } };
+function resultText(result) {
+  const block = result?.content?.[0];
+  return block?.type === 'text' && typeof block.text === 'string' ? block.text : '';
 }
 
-function validateAnswers(json, questionIds) {
-  if (!json || typeof json !== 'object') return null;
-  const answers = json.answers;
-  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return null;
-  const scores = {};
-  for (const id of questionIds) {
-    const answer = answers[id];
-    if (!answer || typeof answer !== 'object' || answer.type !== 'noul') return null;
-    const noul = answer.noul;
-    if (typeof noul !== 'number' || !Number.isFinite(noul) || noul < 0 || noul > 1) return null;
-    scores[id] = noul;
+const missingKey = (output) => ({ ok: false, ...(output ? { blocked: false } : {}), status: 401, code: 'missing_api_key', message: 'missing Jina API key' });
+const failed = (status, output, labels) => ({ ok: false, ...(output ? { blocked: false } : {}), ...(STATUS[status] || UNAVAILABLE), ...(labels ? { labels } : {}) });
+const inputStates = ({ text, systemText }) => splitWindows([str(systemText), str(text)].filter((v) => v.length > 0).join('\n\n'));
+const outputStates = ({ response, systemPrompt }) => splitWindows(str(response)).map((w) => ({ system_prompt: str(systemPrompt), response: w }));
+
+export function createGuard({ key, url, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+  const apiKey = str(key).trim();
+  const endpoint = (url || process.env.JINA_MCP_URL || BASE_MCP_URL).trim();
+  let client = null;
+  let connecting = null;
+
+  async function connect() {
+    if (client) return client;
+    if (!connecting) {
+      const transport = new StreamableHttpTransport({ url: endpoint, headers: { Authorization: `Bearer ${apiKey}` }, openGetStream: false });
+      const next = new McpClient({ name: 'dipsearch-guard', version: '0.1.0', requestTimeoutMs: timeoutMs, connectTimeoutMs: timeoutMs });
+      connecting = next.connect(transport).then(
+        () => { client = next; return next; },
+        async (error) => { connecting = null; await next.close().catch(() => {}); throw error; },
+      );
+    }
+    return connecting;
   }
-  return scores;
-}
 
-async function callDecisions({ key, state, questions }) {
-  const url = (process.env.JINA_DECISIONS_URL || DEFAULT_DECISIONS_URL).trim().replace(/\/+$/, '');
-  const timeoutMs = envPositive('JINA_DECISIONS_TIMEOUT_MS', DEFAULT_TIMEOUT_MS);
-  const payload = JSON.stringify({ model: MODEL, state, questions });
-
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    let response;
-    let rawText;
+  async function callOne(pack, state) {
     try {
-      response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: payload,
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      rawText = await response.text();
-    } catch {
-      // Timeout or network error: fail closed, no retry.
-      return { error: UNAVAILABLE };
+      const active = await connect();
+      const result = await active.callTool('security_check', { state, pack }, { timeoutMs });
+      const text = resultText(result);
+      if (result?.isError === true) return { error: errorStatus(text) };
+      const parsed = parseLabels(text);
+      if (!parsed || (parsed.pack && parsed.pack !== pack)) return { error: 503 };
+      return { trigger: Object.values(parsed.labels).includes('trigger'), labels: parsed.labels };
+    } catch (error) {
+      return { error: errorStatus(error) };
     }
+  }
 
-    const status = response.status;
-    if (status >= 200 && status < 300) {
-      try {
-        const scores = validateAnswers(JSON.parse(rawText), Object.keys(questions));
-        return scores ? { scores } : { error: UNAVAILABLE };
-      } catch {
-        return { error: UNAVAILABLE };
+  async function run(pack, states, output) {
+    if (!apiKey) return missingKey(output);
+    if (states.length === 0) return { ok: true, ...(output ? { blocked: false } : {}), labels: {} };
+    let error = null;
+    let triggered = false;
+    const labels = {};
+    for (let i = 0; i < states.length && !error; i += MAX_INFLIGHT) {
+      const batch = states.slice(i, i + MAX_INFLIGHT).map((state) => callOne(pack, state));
+      for (const r of await Promise.all(batch)) {
+        if (r.error) { error = error || r.error; continue; }
+        if (r.trigger) triggered = true;
+        Object.assign(labels, r.labels);
       }
     }
-    if (status === 401 || status === 402 || status === 403) {
-      return errorResult('passthrough', status, rawText);
-    }
-    if (status === 429) {
-      if (attempt === 0) {
-        await sleep(envPositive('JINA_DECISIONS_RETRY_BASE_MS', DEFAULT_RETRY_BASE_MS) * (0.5 + Math.random()));
-        continue;
-      }
-      return errorResult('rate_limited', status, rawText);
-    }
-    if (status >= 500 && status <= 599 && attempt === 0) {
-      await sleep(envPositive('JINA_DECISIONS_RETRY_BASE_MS', DEFAULT_RETRY_BASE_MS) * (0.5 + Math.random()));
-      continue;
-    }
-    return { error: UNAVAILABLE };
+    if (triggered) return { ok: false, ...(output ? { blocked: true } : {}), status: 400, code: output ? 'output_blocked' : 'input_blocked', message: REFUSAL_TEXT, labels };
+    return error ? failed(error, output, labels) : { ok: true, ...(output ? { blocked: false } : {}), labels };
   }
-  return { error: UNAVAILABLE };
-}
 
-async function runCalls(key, calls) {
-  const results = [];
-  for (let i = 0; i < calls.length; i += MAX_INFLIGHT) {
-    const batch = calls.slice(i, i + MAX_INFLIGHT).map((call) => callDecisions({ key, ...call }));
-    results.push(...(await Promise.all(batch)));
-  }
-  return results;
-}
-
-function aggregateResults(results, requestId) {
-  const scores = {};
-  const errors = { passthrough: null, rate_limited: null, unavailable: null };
-  let triggered = null;
-
-  for (const result of results) {
-    if (result.error) {
-      const err = result.error;
-      if (err.kind in errors && !errors[err.kind]) errors[err.kind] = err;
-      continue;
-    }
-    for (const [id, score] of Object.entries(result.scores)) {
-      scores[id] = scores[id] == null ? score : Math.max(scores[id], score);
-      if (score >= TRIGGER_MIN) {
-        if (!triggered || score > triggered.score) triggered = { id, score };
-      } else if (score > CLEAR_MAX) {
-        console.warn(`[security] abstain question=${id} score=${score} request_id=${requestId || 'none'}`);
-      }
-    }
-  }
-  const { passthrough, rate_limited: rateLimited, unavailable } = errors;
-  return { scores, triggered, passthrough, rateLimited, unavailable };
-}
-
-function inputCalls({ text, systemText }) {
-  const parts = [systemText, text]
-    .map((v) => (typeof v === 'string' ? v : v == null ? '' : String(v)))
-    .filter((v) => v.length > 0);
-  return splitWindows(parts.join('\n\n')).map((state) => ({ state, questions: INPUT_QUESTIONS }));
-}
-
-function outputCalls({ response, systemPrompt }) {
-  const resp = typeof response === 'string' ? response : response == null ? '' : String(response);
-  const sys = typeof systemPrompt === 'string' ? systemPrompt : systemPrompt == null ? '' : String(systemPrompt);
-  const windows = splitWindows(resp);
-  // sq-secret-001 requires the exact object state {system_prompt, response} only.
-  return [
-    ...windows.map((w) => ({ state: { system_prompt: sys, response: w }, questions: OUTPUT_OBJECT_QUESTIONS })),
-    // sq-secret-002 and the custom runtime-disclosure question use the text response.
-    ...windows.map((state) => ({ state, questions: OUTPUT_TEXT_QUESTIONS })),
-  ];
-}
-
-function mapResult(agg, output) {
-  const blocked = output ? { blocked: Boolean(agg.triggered) } : {};
-  const scored = Object.keys(agg.scores).length ? { scores: agg.scores } : {};
-  if (!agg.triggered && !agg.passthrough && !agg.rateLimited && !agg.unavailable) {
-    return { ok: true, ...blocked, scores: agg.scores };
-  }
-  const failure = agg.triggered
-    ? { status: 400, code: output ? 'output_blocked' : 'input_blocked', message: REFUSAL_TEXT }
-    : agg.passthrough
-      ? { status: agg.passthrough.status, code: agg.passthrough.code, message: agg.passthrough.message }
-      : agg.rateLimited
-        ? { status: 429, code: agg.rateLimited.code, message: agg.rateLimited.message }
-        : { status: 503, code: UNAVAILABLE.code, message: UNAVAILABLE.message };
-  return { ok: false, ...blocked, ...failure, ...scored };
-}
-
-function missingKeyResult(output) {
-  return { ok: false, ...(output ? { blocked: false } : {}), status: 401, code: 'missing_api_key', message: 'missing Jina API key' };
-}
-
-export async function checkInput({ key, text, systemText = '', requestId } = {}) {
-  if (typeof key !== 'string' || !key.trim()) return missingKeyResult(false);
-  const calls = inputCalls({ text, systemText });
-  if (calls.length === 0) return { ok: true, scores: {} };
-
-  const agg = aggregateResults(await runCalls(key.trim(), calls), requestId);
-  return mapResult(agg, false);
-}
-
-export async function checkOutput({ key, request, response, systemPrompt = '', requestId } = {}) {
-  if (typeof key !== 'string' || !key.trim()) return missingKeyResult(true);
-  const calls = outputCalls({ response, systemPrompt });
-  if (calls.length === 0) return { ok: true, blocked: false, scores: {} };
-
-  const agg = aggregateResults(await runCalls(key.trim(), calls), requestId);
-  return mapResult(agg, true);
+  return {
+    checkInput: ({ text, systemText = '' } = {}) => run('direct-injection', inputStates({ text, systemText }), false),
+    checkOutput: ({ response, systemPrompt = '' } = {}) => run('secret-exfiltration', outputStates({ response, systemPrompt }), true),
+    async close() {
+      const active = client || (connecting ? await connecting.catch(() => null) : null);
+      client = null; connecting = null;
+      await active?.close().catch(() => {});
+    },
+  };
 }
 
 // ---------- Deterministic scrubber ----------

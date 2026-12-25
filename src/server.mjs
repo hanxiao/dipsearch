@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { loadConfig, REPO_ROOT } from './config.mjs';
 import { composeSystemPrompt, createAgent } from './agent.mjs';
 import { preparePrompt } from './prompt.mjs';
-import { checkInput, checkOutput, REFUSAL_TEXT, scrubInternal } from './security.mjs';
+import { createGuard, REFUSAL_TEXT, scrubInternal } from './security.mjs';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
 const SYSTEM_PROMPT_TEXT = fs.readFileSync(path.join(REPO_ROOT, 'prompts', 'system.md'), 'utf8');
@@ -196,43 +196,40 @@ function securityStrategy(key) {
   return { secrets: [key, process.env.JINA_API_KEY, config.apiKey].filter(Boolean), extra: INTERNAL_TERMS };
 }
 
-async function guardInput({ key, prepared, format, res }) {
+async function guardInput({ guard, prepared, format, res }) {
   if (config.guardMode === 'off') return true;
-  let guard;
-  try {
-    guard = await checkInput({ key, text: prepared.promptText, systemText: prepared.system || '', requestId: crypto.randomUUID() });
-  } catch {
-    guard = { ok: false, status: 503, code: 'security_check_unavailable' };
-  }
-  if (guard?.ok) return true;
-  const status = guard?.status || (guard?.blocked ? 400 : 503);
-  sendError(res, format, status, securityMessage(guard, 'request blocked by security policy'), { code: guard?.code || 'security_policy_blocked' });
+  const unavailable = { ok: false, status: 503, code: 'security_check_unavailable' };
+  const verdict = await guard.checkInput({ text: prepared.promptText, systemText: prepared.system || '' }).catch(() => unavailable);
+  if (verdict?.ok) return true;
+  const status = verdict?.status || (verdict?.blocked ? 400 : 503);
+  sendError(res, format, status, securityMessage(verdict, 'request blocked by security policy'), { code: verdict?.code || 'security_policy_blocked' });
   return false;
 }
 
-async function guardOutput({ key, prepared, ans, fullPrompt }) {
+async function guardOutput({ guard, ans, fullPrompt }) {
   if (config.guardMode === 'off') return { blocked: false, unavailable: false, answer: ans };
-  let guard;
-  try {
-    guard = await checkOutput({ key, request: prepared.promptText, response: ans, systemPrompt: fullPrompt, requestId: crypto.randomUUID() });
-  } catch {
-    guard = { ok: false, status: 503, code: 'security_check_unavailable' };
-  }
-  if (guard?.ok) return { blocked: false, unavailable: false, answer: ans };
+  const unavailable = { ok: false, status: 503, code: 'security_check_unavailable' };
+  const verdict = await guard.checkOutput({ response: ans, systemPrompt: fullPrompt }).catch(() => unavailable);
+  if (verdict?.ok) return { blocked: false, unavailable: false, answer: ans };
+  const blocked = Boolean(verdict?.blocked);
   return {
-    blocked: Boolean(guard?.blocked), unavailable: !guard?.blocked,
-    status: guard?.status || (guard?.blocked ? 400 : 503), code: guard?.code || 'security_policy_blocked',
-    message: securityMessage(guard), answer: REFUSAL_TEXT,
+    blocked, unavailable: !blocked, status: verdict?.status || (blocked ? 400 : 503),
+    code: verdict?.code || 'security_policy_blocked', message: securityMessage(verdict), answer: REFUSAL_TEXT,
   };
 }
 
 // ---------- Core run ----------
-async function runVariant({ format, body, key, res, prepared, requested, stream }) {
+async function runVariant(args) {
+  const guard = config.guardMode === 'off' ? null : createGuard({ key: args.key, url: config.jinaMcpUrl || undefined });
+  try { return await runWithGuard(args, guard); } finally { await guard?.close(); }
+}
+
+async function runWithGuard({ format, body, key, res, prepared, requested, stream }, guard) {
   const fullPrompt = composeSystemPrompt(SYSTEM_PROMPT_TEXT, prepared.system || null);
   const scrub = { ...securityStrategy(key), systemPrompt: fullPrompt };
   const clean = (text) => scrubInternal(text, scrub);
 
-  if (!(await guardInput({ key, prepared, format, res }))) return;
+  if (!(await guardInput({ guard, prepared, format, res }))) return;
 
   const slot = semaphore.acquire(config.queueTimeoutMs);
   let clientGone = false;
@@ -339,7 +336,7 @@ async function runVariant({ format, body, key, res, prepared, requested, stream 
   const stats = statsOf(result);
   const finishReason = result.stopReason === 'length' ? 'length' : 'stop';
   const rawAnswer = result.finalText || '';
-  const outputGuard = await guardOutput({ key, prepared, ans: rawAnswer, fullPrompt });
+  const outputGuard = await guardOutput({ guard, ans: rawAnswer, fullPrompt });
   if (outputGuard.unavailable && !stream) {
     throw Object.assign(new Error('security check unavailable, request blocked'), { status: outputGuard.status || 503, code: outputGuard.code || 'security_check_unavailable' });
   }

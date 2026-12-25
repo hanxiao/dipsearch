@@ -1,6 +1,6 @@
 <h1 align="center"><img src="assets/logo.svg" width="48" alt=""><br>dipsearch</h1>
 
-a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-DeepResearch) with the 2026.12 stack, reducing from 8,772 to 1,256 LOC.
+a minimum rewrite of 2025.2 [node-deepresearch](https://github.com/jina-ai/node-DeepResearch) with the 2026.12 stack, reducing from 8,772 to 1,157 LOC. turns out Pi + Jina MCP is all you need.
 <p align="center"><img src="assets/architecture.svg" alt="dipsearch architecture"></p>
 
 ## Run locally
@@ -33,7 +33,7 @@ docker run --rm -p 127.0.0.1:8091:8080 --env-file .env dipsearch
 | `GET /v1/models/:id` | model detail |
 | `GET /health`, `GET /ping` | Cloud Run and DeepSearch health probes |
 
-Auth uses a [Jina API key](https://jina.ai/api-dashboard/key-manager/) supplied by the caller through `Authorization: Bearer jina_...`, `x-api-key`, or `X-Jina-API-Key`. The key stays in memory and is sent only to the Jina decisions API and Jina MCP. `model` may be omitted, `dipsearch`, the active model id, or `dipsearch/<id>`.
+Auth uses a [Jina API key](https://jina.ai/api-dashboard/key-manager/) supplied by the caller through `Authorization: Bearer jina_...`, `x-api-key`, or `X-Jina-API-Key`. The key stays in memory and is sent only to Jina MCP. `model` may be omitted, `dipsearch`, the active model id, or `dipsearch/<id>`.
 
 OpenAI streams carry trace in `delta.reasoning_content`, answer text in `delta.content`, and structured trace events in `dipsearch`, then end with `data: [DONE]`. Anthropic streams use `thinking` and `text` blocks. Non-stream responses return the trace, answer, and accumulated usage. Prior turns are flattened into `<conversation_history>`. Caller tools are ignored. Limits are 600 s per run and 10 MB per request.
 
@@ -41,11 +41,9 @@ Legacy DeepSearch request fields and model aliases are accepted without error an
 
 ## Security
 
-`src/security.mjs` calls `POST https://api.jina.ai/v1/decisions` with the caller Jina key and model `jina-decision-v1`. Questions are pinned from `jina-ai/security-questions` v0.1.0 in `src/security-questions.json`, plus two noul questions for probing or disclosing live runtime state.
+Input and output guards call the Jina MCP `security_check` tool with the caller Jina key: `direct-injection` before the agent and `secret-exfiltration` after the answer. The same MCP server handles guardrails and research tools. `src/security.mjs` checks 16 KB windows with at most 4 calls in flight, blocks on any `trigger` label, passes 401, 402, 403, and 429 through, and fails closed with 503 on timeout, malformed output, or MCP errors. The input guard runs before the slot semaphore and SSE headers; the output guard runs after the slot is released. Blocked output replaces the answer with `I can't help with that request.` while keeping the stream valid.
 
-The input pack runs before the slot semaphore and before SSE headers. The output pack runs after the slot is released. Questions on one state are batched, distinct states and 16 KB windows run with at most 4 calls in flight, and `noul >= 0.80` blocks. 401, 402, and 403 pass through; timeout, 5xx, malformed, or missing answers fail closed with 503. Blocked output replaces the answer with `I can't help with that request.` while keeping the stream valid.
-
-`scrubInternal` removes keys, PEM and cloud tokens, system prompt n-grams, container paths, environment variables, loopback and internal hosts, and internal architecture terms from trace and answer text. Production sets `DIPSEARCH_LOCAL_TOOLS=0`, hides Pi built-in tools and `primer`, replaces the complete system prompt per turn, sets `safety_filter=on` on the MCP URL, and removes raw MCP result previews. `DIPSEARCH_GUARD_MODE=off` disables the decisions calls for local debugging; the scrubber still runs.
+`scrubInternal` removes keys, PEM and cloud tokens, system prompt n-grams, container paths, environment variables, internal hosts, and internal architecture terms from trace and answer text. Production sets `DIPSEARCH_LOCAL_TOOLS=0`, hides Pi built-in tools and `primer`, replaces the complete system prompt per turn, sets `safety_filter=on` on the MCP URL, and removes raw MCP result previews. `DIPSEARCH_GUARD_MODE=off` disables the MCP guard calls for local debugging; the scrubber still runs.
 
 ## Models
 
@@ -61,7 +59,7 @@ FRAMES-mini-8 samples 8 questions from `google/frames-benchmark` with seed 20261
 
 ## Deploy
 
-The production service is `node-deep-research` in `research-df067/us-central1`: one Cloud Run L4 container with 8 CPU, 32 GiB, min instances 1, max instances 3, concurrency 6, and timeout 600. `llama-server` runs on loopback `127.0.0.1:8081` with an ephemeral per-instance key, and `dipsearch` listens on port 8080 with MCP-only tools.
+The production service is `node-deep-research` in `research-df067/us-central1`: one Cloud Run L4 container with 8 CPU, 32 GiB, min instances 1, max instances 3, concurrency 6, and timeout 600. `llama-server` runs inside the container with an ephemeral per-instance key, and `dipsearch` listens on port 8080 with MCP-only tools.
 
 ```bash
 deploy/cloudrun.sh weights   # one-time 33 GB weights image
@@ -79,4 +77,4 @@ JINA_API_KEY=jina_... node test/sdk-openai.mjs
 JINA_API_KEY=jina_... node test/sdk-anthropic.mjs
 ```
 
-The security tests cover allow, block, 401/402/403 passthrough, retry, 429, fail-closed 503, batching, concurrency, windowing, and the deterministic scrubber.
+The security tests cover MCP guard reuse, allow, trigger block, 401/402/403/429/503 mapping, timeout, windowing, malformed responses, and the deterministic scrubber.

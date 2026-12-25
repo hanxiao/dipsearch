@@ -18,7 +18,8 @@
     "openai": "^6.0.0"
   },
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "1.11.0"
+    "@earendil-works/pi-coding-agent": "1.11.0",
+    "@earendil-works/pi-mcp": "1.11.0"
   },
   "keywords": [
     "deep-research",

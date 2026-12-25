@@ -55,7 +55,7 @@
   </g>
   <text x="112" y="59" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="700" fill="#171614">dipsearch architecture</text>
 
-  <g transform="translate(0 0)">
+  <g transform="translate(0 30)">
   <!-- client -->
   <rect x="42" y="388" width="205" height="204" rx="12" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
   <text x="144.5" y="430" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="700" fill="#171614">Client</text>
@@ -80,7 +80,7 @@
   <!-- MCP tools -->
   <rect x="790" y="88" width="300" height="80" rx="12" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
   <text x="940" y="124" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="700" fill="#171614">Jina MCP tools</text>
-  <text x="940" y="152" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">search · read</text>
+  <text x="940" y="152" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">guard · search · read</text>
 
   <!-- Cloud Run container -->
   <rect x="520" y="204" width="840" height="556" rx="18" fill="#ffffff" stroke="#2b2a28" stroke-width="2.5"/>
@@ -114,23 +114,15 @@
 
   <!-- research loop <-> MCP tools -->
   <line x1="940" y1="359" x2="940" y2="171" stroke="#2b2a28" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text x="954" y="242" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">tool calls</text>
+  <text x="954" y="242" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">MCP calls</text>
 
   <!-- research loop <-> llama-server -->
   <line x1="940" y1="525" x2="940" y2="623" stroke="#2b2a28" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text x="954" y="572" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="18" fill="#6b6560">loopback</text>
 
   <!-- llama-server -->
   <rect x="660" y="626" width="560" height="112" rx="12" fill="#ffffff" stroke="#2b2a28" stroke-width="2"/>
-  <text x="940" y="668" text-anchor="middle" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="21" font-weight="700" fill="#171614">llama-server · 127.0.0.1 loopback</text>
+  <text x="940" y="668" text-anchor="middle" font-family="'SF Mono', Menlo, Consolas, monospace" font-size="21" font-weight="700" fill="#171614">llama-server</text>
   <text x="940" y="704" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#4b4844">Qwen4-35B-A3B · 23 GB VRAM + CPU Engram offload</text>
 
-  <!-- guard arrows to Decisions -->
-  <line x1="600" y1="513" x2="600" y2="797" stroke="#c2410c" stroke-width="2.5" marker-start="url(#arrow-accent)" marker-end="url(#arrow-accent)"/>
-  <line x1="1280" y1="513" x2="1280" y2="797" stroke="#c2410c" stroke-width="2.5" marker-start="url(#arrow-accent)" marker-end="url(#arrow-accent)"/>
-
-  <!-- Decisions API -->
-  <rect x="520" y="800" width="840" height="68" rx="14" fill="#fdf1e7" stroke="#c2410c" stroke-width="2"/>
-  <text x="940" y="843" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#171614"><tspan font-weight="700">Jina Decisions API</tspan><tspan dx="12">·</tspan><tspan dx="8" font-size="19" fill="#8a4a24">jina-decision-v1 · security checks</tspan></text>
   </g>
 </svg>
