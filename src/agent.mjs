@@ -38,13 +38,27 @@ function publicToolArgs(name, args) {
   return {};
 }
 
-function mcpConfigFor({ jinaKey, vision, url }) {
+function excludeDeepResearch(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    const existing = parsed.searchParams.getAll('exclude_tools').flatMap((v) => v.split(/[\s,]+/)).filter(Boolean);
+    if (!existing.includes('deep_research')) existing.push('deep_research');
+    parsed.searchParams.delete('exclude_tools');
+    parsed.searchParams.set('exclude_tools', existing.join(','));
+    return parsed.toString();
+  } catch {
+    const sep = rawUrl.includes('?') ? '&' : '?';
+    return /[?&]exclude_tools=/.test(rawUrl) ? rawUrl : `${rawUrl}${sep}exclude_tools=deep_research`;
+  }
+}
+
+export function mcpConfigFor({ jinaKey, vision, url }) {
   const base = MCP_TEMPLATE.mcpServers?.jina || {};
-  const toolExposure = { ...(base.toolExposure || {}) };
+  const toolExposure = { ...(base.toolExposure || {}), deep_research: 'hidden' };
   if (!vision) for (const name of ['search_images', 'capture_screenshot_url', 'extract_pdf']) toolExposure[name] = 'hidden';
   const config = {
     ...base,
-    url: url || base.url,
+    url: excludeDeepResearch(url || base.url),
     headers: { ...(base.headers || {}), Authorization: `Bearer ${jinaKey}` },
     toolExposure,
   };

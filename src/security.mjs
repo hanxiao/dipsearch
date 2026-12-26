@@ -22,7 +22,7 @@ function baseMcpUrl() {
     return '';
   }
 }
-const BASE_MCP_URL = baseMcpUrl() || 'https://mcp.jina.ai/v1?safety_filter=on';
+const BASE_MCP_URL = baseMcpUrl() || 'https://mcp.jina.ai/v1?safety_filter=on&exclude_tools=deep_research';
 const STATUS = {
   401: { status: 401, code: 'invalid_api_key', message: 'Invalid Jina API key' },
   402: { status: 402, code: 'insufficient_balance', message: 'Insufficient token balance for security check' },
