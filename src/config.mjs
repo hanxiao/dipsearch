@@ -26,6 +26,8 @@ export function loadConfig() {
     jinaMcpUrl: process.env.JINA_MCP_URL || null, localTools: bool('DIPSEARCH_LOCAL_TOOLS', true),
     guardMode: process.env.DIPSEARCH_GUARD_MODE || 'enforce',
     queueTimeoutMs: num('DIPSEARCH_QUEUE_TIMEOUT_MS', 120000, 1000),
+    requestTimeoutMs: num('DIPSEARCH_REQUEST_TIMEOUT_MS', 510000, 10000),
+    maxTurns: num('DIPSEARCH_MAX_TURNS', 16, 1),
     host: process.env.DIPSEARCH_HOST || '127.0.0.1', port: Number(process.env.DIPSEARCH_PORT || 8091),
   };
 }

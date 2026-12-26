@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   capToolResultContent,
   computeContextBudgets,
+  computeDeadlines,
   estimateMessagesTokens,
   estimateTextTokens,
   fitMessagesToBudget,
@@ -17,8 +18,8 @@ test('computeContextBudgets scales down for 12288 L4 context window and keeps 40
     toolCount: 10,
   });
   assert.ok(l4.effectiveMaxTokens <= 4300, `expected clamped maxTokens, got ${l4.effectiveMaxTokens}`);
-  assert.ok(l4.messageBudget >= 6000 && l4.messageBudget < 9000, `unexpected messageBudget ${l4.messageBudget}`);
-  assert.ok(l4.maxToolResultBytes >= 3000 && l4.maxToolResultBytes <= 8000, `unexpected maxToolResultBytes ${l4.maxToolResultBytes}`);
+  assert.ok(l4.messageBudget >= 7000 && l4.messageBudget < 9500, `unexpected messageBudget ${l4.messageBudget}`);
+  assert.ok(l4.maxToolResultBytes >= 6000 && l4.maxToolResultBytes <= 12000, `unexpected maxToolResultBytes ${l4.maxToolResultBytes}`);
 
   const wide = computeContextBudgets({
     contextWindow: 40960,
@@ -28,6 +29,28 @@ test('computeContextBudgets scales down for 12288 L4 context window and keeps 40
   });
   assert.equal(wide.effectiveMaxTokens, 8192);
   assert.equal(wide.maxToolResultBytes, 20000);
+});
+
+test('estimateTextTokens distinguishes ASCII prose/JSON from CJK UTF-8', () => {
+  const ascii = 'a'.repeat(3200);
+  const cjk = '深'.repeat(1000); // 3000 UTF-8 bytes
+  assert.equal(estimateTextTokens(ascii), 1000);
+  assert.equal(estimateTextTokens(cjk), 1500);
+});
+
+test('computeDeadlines leaves synthesis headroom before hard abort', () => {
+  const full = computeDeadlines(510000);
+  assert.equal(full.hardTimeoutMs, 510000);
+  assert.ok(full.wrapUpMs >= 360000 && full.wrapUpMs <= 465000, `unexpected wrapUpMs ${full.wrapUpMs}`);
+  assert.ok(full.hardTimeoutMs - full.wrapUpMs >= 45000);
+
+  const afterQueue = computeDeadlines(390000);
+  assert.equal(afterQueue.hardTimeoutMs, 390000);
+  assert.ok(afterQueue.hardTimeoutMs - afterQueue.wrapUpMs >= 45000);
+
+  const short = computeDeadlines(10000);
+  assert.equal(short.hardTimeoutMs, 10000);
+  assert.ok(short.wrapUpMs > 0 && short.wrapUpMs < short.hardTimeoutMs);
 });
 
 test('truncateMiddle preserves UTF-8 code points and head/tail markers', () => {
@@ -95,10 +118,10 @@ test('fitMessagesToBudget shrinks parallel tool results in current turn to stay 
         { type: 'toolCall', name: 'read_url', arguments: { url: 'https://d.test' } },
       ],
     },
-    { role: 'toolResult', toolName: 'read_url', content: [{ type: 'text', text: 'Page A content. '.repeat(450) }] },
-    { role: 'toolResult', toolName: 'read_url', content: [{ type: 'text', text: 'Page B content. '.repeat(450) }] },
-    { role: 'toolResult', toolName: 'read_url', content: [{ type: 'text', text: 'Page C content. '.repeat(450) }] },
-    { role: 'toolResult', toolName: 'read_url', content: [{ type: 'text', text: 'Page D content. '.repeat(450) }] },
+    { role: 'toolResult', toolName: 'read_url', content: [{ type: 'text', text: 'Page A content. '.repeat(600) }] },
+    { role: 'toolResult', toolName: 'read_url', content: [{ type: 'text', text: 'Page B content. '.repeat(600) }] },
+    { role: 'toolResult', toolName: 'read_url', content: [{ type: 'text', text: 'Page C content. '.repeat(600) }] },
+    { role: 'toolResult', toolName: 'read_url', content: [{ type: 'text', text: 'Page D content. '.repeat(600) }] },
   ];
   const { messageBudget } = computeContextBudgets({ contextWindow: 12288, maxTokens: 8192, toolCount: 10 });
   assert.ok(estimateMessagesTokens(msgs) > messageBudget);

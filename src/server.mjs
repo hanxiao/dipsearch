@@ -226,7 +226,7 @@ async function runVariant(args) {
   try { return await runWithGuard(args, guard); } finally { await guard?.close(); }
 }
 
-async function runWithGuard({ format, body, key, res, prepared, requested, stream }, guard) {
+async function runWithGuard({ format, body, key, res, prepared, requested, stream, reqStartedAt }, guard) {
   const fullPrompt = composeSystemPrompt(SYSTEM_PROMPT_TEXT, prepared.system || null);
   const scrub = { ...securityStrategy(key), systemPrompt: fullPrompt };
   const clean = (text) => scrubInternal(text, scrub);
@@ -249,6 +249,12 @@ async function runWithGuard({ format, body, key, res, prepared, requested, strea
   if (clientGone || res.destroyed) {
     release();
     return;
+  }
+
+  const remainingMs = config.requestTimeoutMs - (Date.now() - reqStartedAt);
+  if (remainingMs < 15000) {
+    release();
+    throw Object.assign(new Error('server busy: insufficient time remaining before request timeout'), { status: 429 });
   }
 
   let finished = false;
@@ -310,7 +316,7 @@ async function runWithGuard({ format, body, key, res, prepared, requested, strea
     pi = agent.run({
       jinaKey: key, jinaMcpUrl: config.jinaMcpUrl, systemPromptText: SYSTEM_PROMPT_TEXT,
       callerSystemText: prepared.system || null, promptText: prepared.promptText,
-      images: prepared.images, onTrace,
+      images: prepared.images, onTrace, timeoutMs: remainingMs, maxTurns: config.maxTurns,
     });
     result = await pi.promise;
   } catch (e) {
@@ -318,7 +324,7 @@ async function runWithGuard({ format, body, key, res, prepared, requested, strea
     finished = true;
     res.off('close', onClientClose);
     cleanup();
-    if (!stream) throw Object.assign(new Error(message), { status: 502 });
+    if (!stream) throw Object.assign(new Error(message), { status: e.status || 502 });
     if (!res.destroyed) {
       if (format === 'openai') {
         writeSseData(res, { error: { message, type: 'server_error', param: null, code: null } });
@@ -406,6 +412,7 @@ async function runWithGuard({ format, body, key, res, prepared, requested, strea
 
 // ---------- Route handlers ----------
 async function handleCompletion(req, res, format) {
+  const reqStartedAt = Date.now();
   const key = extractJinaKey(req.headers, format);
   if (!key) {
     const msg = format === 'anthropic'
@@ -442,7 +449,7 @@ async function handleCompletion(req, res, format) {
   }
   const stream = body.stream === true;
   try {
-    await runVariant({ format, body, key, res, prepared, requested, stream });
+    await runVariant({ format, body, key, res, prepared, requested, stream, reqStartedAt });
   } catch (e) {
     sendError(res, format, e.status || 500, scrubInternal(e.message || String(e), securityStrategy(key)), { code: e.code || null });
   }

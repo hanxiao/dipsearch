@@ -14,10 +14,18 @@ import {
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import { REPO_ROOT } from './config.mjs';
-import { capToolResultContent, computeContextBudgets, estimateToolsTokens, fitMessagesToBudget } from './context.mjs';
+import {
+  capToolResultContent,
+  computeContextBudgets,
+  computeDeadlines,
+  estimateToolsTokens,
+  fitMessagesToBudget,
+} from './context.mjs';
 
 const MCP_TEMPLATE = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.pi', 'mcp.json'), 'utf8'));
-const REQUEST_TIMEOUT_MS = 600000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 510000;
+const WRAP_UP_REASON =
+  'Research budget reached. Stop calling tools and write the final answer now from the sources already gathered, citing exact URLs.';
 const IMAGE_RESIZE = { maxWidth: 1280, maxHeight: 1280, maxBytes: 1500000, jpegQuality: 80 };
 const stripToolPrefix = (name) => String(name || '').replace(/^mcp__jina__/, '');
 
@@ -86,9 +94,11 @@ export async function createAgent(config) {
 
   function run({
     jinaKey, promptText, images, systemPromptText, callerSystemText, jinaMcpUrl, onTrace,
-    timeoutMs = REQUEST_TIMEOUT_MS,
+    timeoutMs = config.requestTimeoutMs || DEFAULT_REQUEST_TIMEOUT_MS,
+    maxTurns = config.maxTurns || 16,
   }) {
     const startedAt = Date.now();
+    const { hardTimeoutMs, wrapUpMs } = computeDeadlines(timeoutMs, config.requestTimeoutMs || DEFAULT_REQUEST_TIMEOUT_MS);
     const reqDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dipsearch-'));
     const state = {
       trace: '', traceEvents: [], finalText: '', stopReason: null, error: null,
@@ -98,6 +108,8 @@ export async function createAgent(config) {
     let session = null;
     let unsubscribe = null;
     let timeoutTimer = null;
+    let timedOut = false;
+    let wrapUpTurn = null;
 
     const promise = (async () => {
       try {
@@ -128,6 +140,21 @@ export async function createAgent(config) {
           extensionFactories: [
             (pi) => {
               pi.on('before_agent_start', () => ({ systemPrompt: fullPrompt }));
+              pi.on('tool_call', () => {
+                const elapsed = Date.now() - startedAt;
+                const overTime = elapsed >= wrapUpMs;
+                const overTurns = maxTurns > 0 && state.turns >= maxTurns;
+                if (!overTime && !overTurns) return undefined;
+                if (wrapUpTurn === null) wrapUpTurn = state.turns;
+                if (state.turns >= wrapUpTurn + 2) {
+                  return {
+                    block: true,
+                    reason: 'Research budget exhausted. Stopping tool execution.',
+                    terminate: true,
+                  };
+                }
+                return { block: true, reason: WRAP_UP_REASON };
+              });
               pi.on('tool_result', (event) => {
                 const { maxToolResultBytes } = resolveBudgets(pi);
                 const { content, truncated } = capToolResultContent(event.content, maxToolResultBytes);
@@ -205,18 +232,33 @@ export async function createAgent(config) {
 
         await session.bindExtensions({});
         timeoutTimer = setTimeout(() => {
+          timedOut = true;
           state.aborted = true;
           session?.abort().catch(() => {});
-        }, timeoutMs);
+        }, hardTimeoutMs);
         timeoutTimer.unref?.();
 
         await session.prompt(promptText, images && images.length ? { images } : undefined);
         state.finalText = session.getLastAssistantText() || '';
+        if (timedOut && !state.finalText) {
+          throw Object.assign(new Error('research request timed out before completion'), { status: 504 });
+        }
         if (state.error && !state.finalText && state.stopReason === 'error') throw new Error(state.error);
         state.usage = session.getSessionStats().tokens;
         state.finished = true;
         return resultPayload();
       } catch (e) {
+        if (timedOut) {
+          const partial = session?.getLastAssistantText?.() || state.finalText || '';
+          if (partial) {
+            state.finalText = partial;
+            state.usage = session?.getSessionStats?.().tokens || state.usage;
+            state.finished = true;
+            return resultPayload();
+          }
+          state.finished = true;
+          throw Object.assign(new Error('research request timed out before completion'), { status: 504 });
+        }
         state.finished = true;
         throw e instanceof Error ? e : new Error(String(e));
       } finally {

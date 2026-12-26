@@ -2,31 +2,39 @@
 // within llama-server's per-slot context window (e.g. 12,288 tokens on Cloud Run L4) without
 // mutating messages on turns that already fit, preserving KV prompt caching.
 
-const BYTES_PER_TOKEN = 2.2;
+const ASCII_BYTES_PER_TOKEN = 3.2;
+const NON_ASCII_BYTES_PER_TOKEN = 2.0;
+const AVG_BYTES_PER_TOKEN = 3.0;
 const IMAGE_TOKENS = 1024;
 const MESSAGE_OVERHEAD_TOKENS = 16;
-const DEFAULT_TOOL_TOKENS = 240;
+const DEFAULT_TOOL_TOKENS = 200;
 const BASE_TEMPLATE_TOKENS = 400;
 
 export function estimateTextTokens(text) {
   if (!text) return 0;
   const s = typeof text === 'string' ? text : String(text);
   if (!s) return 0;
-  return Math.ceil(Buffer.byteLength(s, 'utf8') / BYTES_PER_TOKEN);
+  const buf = Buffer.from(s, 'utf8');
+  let ascii = 0;
+  for (let i = 0; i < buf.length; i += 1) {
+    if (buf[i] < 0x80) ascii += 1;
+  }
+  const nonAscii = buf.length - ascii;
+  return Math.ceil(ascii / ASCII_BYTES_PER_TOKEN + nonAscii / NON_ASCII_BYTES_PER_TOKEN);
 }
 
 export function estimateToolsTokens(tools) {
   if (!Array.isArray(tools) || tools.length === 0) return 0;
-  let bytes = 0;
+  let total = 0;
   for (const t of tools) {
     if (!t) continue;
-    bytes += Buffer.byteLength(JSON.stringify({
+    total += estimateTextTokens(JSON.stringify({
       name: t.name || '',
       description: t.description || '',
       parameters: t.parameters || null,
-    }), 'utf8');
+    }));
   }
-  return Math.ceil(bytes / BYTES_PER_TOKEN);
+  return total;
 }
 
 export function estimateContentTokens(content) {
@@ -134,7 +142,7 @@ export function computeContextBudgets({
   const systemOverhead = estimateTextTokens(systemPromptText) + resolvedToolsTokens + BASE_TEMPLATE_TOKENS;
   const outputReserve = Math.min(2048, Math.max(1024, Math.floor(ctx * 0.12)));
   const messageBudget = Math.max(2048, ctx - systemOverhead - outputReserve);
-  const maxToolResultBytes = Math.min(20000, Math.max(3000, Math.floor(messageBudget * 0.35 * BYTES_PER_TOKEN)));
+  const maxToolResultBytes = Math.min(20000, Math.max(3000, Math.floor(messageBudget * 0.35 * AVG_BYTES_PER_TOKEN)));
   return {
     contextWindow: ctx,
     effectiveMaxTokens,
@@ -143,6 +151,13 @@ export function computeContextBudgets({
     messageBudget,
     maxToolResultBytes,
   };
+}
+
+export function computeDeadlines(timeoutMs, defaultTimeoutMs = 510000) {
+  const hardTimeoutMs = Math.max(1000, Number(timeoutMs) || defaultTimeoutMs);
+  const tailReserveMs = Math.min(45000, Math.floor(hardTimeoutMs * 0.25));
+  const wrapUpMs = Math.max(500, Math.min(hardTimeoutMs - tailReserveMs, Math.floor(hardTimeoutMs * 0.78)));
+  return { hardTimeoutMs, wrapUpMs };
 }
 
 export function capToolResultContent(content, maxBytes) {
@@ -248,12 +263,15 @@ export function fitMessagesToBudget(messages, maxTokens) {
   }
 
   // Stage 1: compact older toolResult messages (before the latest assistant turn) oldest-first.
-  for (let i = 0; i < out.length && estimateMessagesTokens(out) > maxTokens; i += 1) {
-    if (out[i]?.role === 'toolResult' && (lastAssistantIdx < 0 || i < lastAssistantIdx)) {
-      truncateMessageText(out[i], 480, 'head');
+  // Keep 1200 bytes first so cited URLs and key findings survive; fall back to 480 bytes only if still over budget.
+  for (const limit of [1200, 480]) {
+    for (let i = 0; i < out.length && estimateMessagesTokens(out) > maxTokens; i += 1) {
+      if (out[i]?.role === 'toolResult' && (lastAssistantIdx < 0 || i < lastAssistantIdx)) {
+        truncateMessageText(out[i], limit, 'head');
+      }
     }
+    if (estimateMessagesTokens(out) <= maxTokens) return out;
   }
-  if (estimateMessagesTokens(out) <= maxTokens) return out;
 
   // Stage 2: shrink remaining toolResult messages (including latest turn's parallel tool calls).
   const toolResults = out
@@ -262,7 +280,7 @@ export function fitMessagesToBudget(messages, maxTokens) {
   if (toolResults.length > 0) {
     const overTokens = estimateMessagesTokens(out) - maxTokens;
     const totalToolBytes = toolResults.reduce((s, x) => s + x.bytes, 0);
-    const overBytes = Math.ceil(overTokens * BYTES_PER_TOKEN) + 256;
+    const overBytes = Math.ceil(overTokens * ASCII_BYTES_PER_TOKEN) + 256;
     const targetTotalBytes = Math.max(toolResults.length * 300, totalToolBytes - overBytes);
     for (const tr of toolResults) {
       const share = Math.max(300, Math.floor((targetTotalBytes * tr.bytes) / totalToolBytes));
@@ -286,7 +304,7 @@ export function fitMessagesToBudget(messages, maxTokens) {
   if (textMsgs.length > 0) {
     const overTokens = estimateMessagesTokens(out) - maxTokens;
     const totalBytes = textMsgs.reduce((s, x) => s + x.bytes, 0);
-    const targetBytes = Math.max(textMsgs.length * 200, totalBytes - Math.ceil(overTokens * BYTES_PER_TOKEN) - 256);
+    const targetBytes = Math.max(textMsgs.length * 200, totalBytes - Math.ceil(overTokens * ASCII_BYTES_PER_TOKEN) - 256);
     for (const tm of textMsgs) {
       const share = Math.max(200, Math.floor((targetBytes * tm.bytes) / totalBytes));
       if (tm.bytes > share) truncateMessageText(tm.m, share, 'middle');
