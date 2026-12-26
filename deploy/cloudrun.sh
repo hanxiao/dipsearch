@@ -99,6 +99,10 @@ deploy_service() {
     --startup-probe="$startup_probe" \
     --liveness-probe="$liveness_probe"
 
+  # A service whose traffic was pinned to an earlier revision keeps that split
+  # on deploy, so the new revision is created and retired without serving.
+  "${GC[@]}" run services update-traffic "$SERVICE" --region="$REGION" --to-latest >/dev/null
+
   local url
   url="$("${GC[@]}" run services describe "$SERVICE" --region="$REGION" --format='value(status.url)')"
   echo "service URL: $url"
