@@ -2,6 +2,7 @@
   "name": "dipsearch",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "A minimum rewrite of 2025.2 node-deepresearch with the 2026.12 stack.",
   "engines": {

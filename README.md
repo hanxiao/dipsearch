@@ -79,3 +79,7 @@ JINA_API_KEY=jina_... node test/sdk-anthropic.mjs
 ```
 
 The security tests cover MCP guard reuse, allow, trigger block, 401/402/403/429/503 mapping, timeout, windowing, malformed responses, and the deterministic scrubber.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
