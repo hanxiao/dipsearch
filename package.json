@@ -28,6 +28,7 @@
     "node-deepresearch",
     "cloud-run"
   ],
+  "homepage": "https://jina.ai/deepsearch",
   "repository": {
     "type": "git",
     "url": "https://github.com/hanxiao/dipsearch.git"

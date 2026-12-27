@@ -460,6 +460,7 @@ test('scrubInternal leaves benign text and public documentation untouched', () =
 test('guard failure policy keeps answers on decision-model errors and blocks only on triggers and credentials', () => {
   assert.equal(inputGuardAction({ ok: true }).action, 'proceed');
   assert.equal(inputGuardAction({ ok: false, blocked: true, status: 400, code: 'input_blocked' }).action, 'reject');
+  assert.equal(inputGuardAction({ ok: false, status: 400, code: 'input_blocked' }).action, 'reject');
   for (const status of [401, 402, 403]) {
     const decision = inputGuardAction({ ok: false, blocked: false, status });
     assert.equal(decision.action, 'reject', `input ${status}`);

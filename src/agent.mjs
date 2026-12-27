@@ -100,11 +100,18 @@ export async function createAgent(config) {
     apiKey: config.apiKey,
     authHeader: true,
     models: [{
-      type: 'chat', id: config.modelName, name: config.label, reasoning: false,
+      type: 'chat', id: config.modelName, name: config.label, reasoning: true,
       input: config.vision ? ['text', 'image'] : ['text'],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       contextWindow: config.contextWindow, maxTokens: baseBudgets.effectiveMaxTokens,
-      compat: { supportsDeveloperRole: false, supportsReasoningEffort: false },
+      // The qwen chat template reasons by default; pass enable_thinking from Pi's thinking
+      // level so `off` spends the whole output budget on the answer instead of reasoning.
+      compat: {
+        supportsDeveloperRole: false,
+        supportsReasoningEffort: false,
+        thinkingFormat: 'chat-template',
+        chatTemplateKwargs: { enable_thinking: { $var: 'thinking.enabled' } },
+      },
       ...(config.vision ? { inputLimits: { images: { resize: IMAGE_RESIZE } } } : {}),
     }],
   });
@@ -135,11 +142,9 @@ export async function createAgent(config) {
       try {
         const settingsManager = SettingsManager.inMemory({
           defaultTools: config.localTools ? ['read', 'bash', 'edit', 'write'] : [],
-          compaction: {
-            enabled: true,
-            reserveTokens: Math.min(8192, Math.floor(config.contextWindow * 0.25)),
-            keepRecentTokens: Math.min(12288, Math.floor(config.contextWindow * 0.25)),
-          },
+          // Pi's background compaction calls the model outside the context hook and can send
+          // a prompt larger than the slot window; fitMessagesToBudget compacts instead.
+          compaction: { enabled: false },
           images: { autoResize: true },
         });
         const mcpConfig = mcpConfigFor({ jinaKey, vision: config.vision, hasImages: Boolean(images && images.length), url: jinaMcpUrl });

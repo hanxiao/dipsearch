@@ -221,7 +221,8 @@ const CREDENTIAL_STATUSES = new Set([401, 402, 403]);
 export function inputGuardAction(verdict) {
   if (verdict?.ok) return { action: 'proceed', outcome: 'ok' };
   const status = verdict?.status || 503;
-  if (verdict?.blocked) return { action: 'reject', status: status || 400, code: verdict.code || 'input_blocked', outcome: 'blocked' };
+  const trigger = verdict?.blocked || verdict?.code === 'input_blocked' || status === 400;
+  if (trigger) return { action: 'reject', status: 400, code: verdict?.code || 'input_blocked', outcome: 'blocked' };
   if (CREDENTIAL_STATUSES.has(status)) return { action: 'reject', status, code: verdict?.code || null, outcome: `rejected:${status}` };
   return { action: 'proceed', status, code: verdict?.code || null, outcome: `degraded:${status}` };
 }
