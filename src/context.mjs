@@ -10,7 +10,12 @@ const MESSAGE_OVERHEAD_TOKENS = 16;
 const DEFAULT_TOOL_TOKENS = 200;
 const BASE_TEMPLATE_TOKENS = 400;
 const OUTPUT_BUDGET_FRACTION = 0.35;
-const CONTEXT_SAFETY_TOKENS = 256;
+const MESSAGE_BUDGET_FRACTION = 0.65;
+// pi-ai's clampMaxTokensToContext subtracts this margin from the window before it lets the
+// model send max_tokens (or 15% of the input, whichever is larger; 4096 wins on a 12288 slot).
+const PI_CONTEXT_MARGIN_TOKENS = 4096;
+const MIN_OUTPUT_TOKENS = 512;
+const MIN_MESSAGE_TOKENS = 1024;
 
 export function estimateTextTokens(text) {
   if (!text) return 0;
@@ -134,18 +139,19 @@ export function computeContextBudgets({
   toolsTokens = null,
 }) {
   const ctx = Math.max(4096, Number(contextWindow) || 12288);
-  // The request advertises effectiveMaxTokens, so the message budget is derived from it:
-  // systemOverhead + messageBudget + effectiveMaxTokens + slack <= context window.
-  const effectiveMaxTokens = Math.min(
-    Math.max(256, Number(maxTokens) || 8192),
-    Math.max(1024, Math.floor(ctx * OUTPUT_BUDGET_FRACTION)),
-  );
+  // Keep system + messages + output + pi's 4096-token margin inside the window, so pi does not
+  // clamp max_tokens down to a few hundred tokens when the conversation grows.
   const resolvedToolsTokens = Number.isFinite(toolsTokens)
     ? Math.max(0, toolsTokens)
     : Math.max(0, toolCount) * DEFAULT_TOOL_TOKENS;
   const systemOverhead = estimateTextTokens(systemPromptText) + resolvedToolsTokens + BASE_TEMPLATE_TOKENS;
-  const outputReserve = effectiveMaxTokens + CONTEXT_SAFETY_TOKENS;
-  const messageBudget = Math.max(1024, ctx - systemOverhead - outputReserve);
+  const available = ctx - PI_CONTEXT_MARGIN_TOKENS - systemOverhead;
+  const effectiveMaxTokens = Math.min(
+    Math.max(256, Number(maxTokens) || 8192),
+    Math.max(MIN_OUTPUT_TOKENS, Math.floor(available * OUTPUT_BUDGET_FRACTION)),
+  );
+  const messageBudget = Math.max(MIN_MESSAGE_TOKENS, Math.floor(available * MESSAGE_BUDGET_FRACTION));
+  const outputReserve = effectiveMaxTokens + PI_CONTEXT_MARGIN_TOKENS;
   const maxToolResultBytes = Math.min(20000, Math.max(3000, Math.floor(messageBudget * 0.35 * AVG_BYTES_PER_TOKEN)));
   return {
     contextWindow: ctx,

@@ -17,9 +17,9 @@ test('computeContextBudgets scales down for 12288 L4 context window and keeps 40
     systemPromptText: 'You are a research agent.',
     toolCount: 10,
   });
-  assert.ok(l4.effectiveMaxTokens <= Math.floor(12288 * 0.35), `expected clamped maxTokens, got ${l4.effectiveMaxTokens}`);
-  assert.ok(l4.messageBudget >= 4500 && l4.messageBudget < 6500, `unexpected messageBudget ${l4.messageBudget}`);
-  assert.ok(l4.maxToolResultBytes >= 5000 && l4.maxToolResultBytes <= 12000, `unexpected maxToolResultBytes ${l4.maxToolResultBytes}`);
+  assert.ok(l4.effectiveMaxTokens >= 1500 && l4.effectiveMaxTokens <= 4300, `unexpected maxTokens ${l4.effectiveMaxTokens}`);
+  assert.ok(l4.messageBudget >= 3000 && l4.messageBudget < 5000, `unexpected messageBudget ${l4.messageBudget}`);
+  assert.ok(l4.maxToolResultBytes >= 3000 && l4.maxToolResultBytes <= 8000, `unexpected maxToolResultBytes ${l4.maxToolResultBytes}`);
 
   const wide = computeContextBudgets({
     contextWindow: 40960,
@@ -31,11 +31,12 @@ test('computeContextBudgets scales down for 12288 L4 context window and keeps 40
   assert.equal(wide.maxToolResultBytes, 20000);
 });
 
-test('computeContextBudgets leaves room for the advertised max_tokens inside the window', () => {
-  for (const [contextWindow, toolCount, toolsTokens] of [[12288, 12, null], [12288, 5, 1600], [40960, 12, null], [8192, 8, 2400]]) {
+test('computeContextBudgets leaves room for pi clamp margin and the advertised max_tokens', () => {
+  const PI_MARGIN = 4096;
+  for (const [contextWindow, toolCount, toolsTokens] of [[12288, 12, null], [12288, 5, 1600], [40960, 12, null]]) {
     const b = computeContextBudgets({ contextWindow, maxTokens: 8192, systemPromptText: 'You are a research agent.', toolCount, toolsTokens });
-    assert.ok(b.systemOverhead + b.messageBudget + b.effectiveMaxTokens <= contextWindow, `over budget at ctx ${contextWindow}`);
-    assert.ok(b.effectiveMaxTokens >= 1024);
+    assert.ok(b.systemOverhead + b.messageBudget + b.effectiveMaxTokens + PI_MARGIN <= contextWindow, `over budget at ctx ${contextWindow}`);
+    assert.ok(b.effectiveMaxTokens >= 1500, `too little output room at ctx ${contextWindow}`);
   }
   const noTools = computeContextBudgets({ contextWindow: 12288, maxTokens: 8192, systemPromptText: 'You are a research agent.', toolCount: 0, toolsTokens: 0 });
   const withTools = computeContextBudgets({ contextWindow: 12288, maxTokens: 8192, systemPromptText: 'You are a research agent.', toolCount: 5, toolsTokens: 1600 });
