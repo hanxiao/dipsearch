@@ -9,6 +9,7 @@ on:
       - '**/*.md'
       - '.gitignore'
       - '.env.example'
+      - '.github/**'
       - 'assets/**'
   workflow_dispatch:
 
@@ -37,5 +38,15 @@ jobs:
         with:
           credentials_json: ${{ secrets.GCLOUD_SERVICE_ACCOUNT_SECRET_JSON }}
       - uses: google-github-actions/setup-gcloud@v2
-      - name: Build app image and deploy
-        run: APP_TAG="sha-${GITHUB_SHA::7}" deploy/cloudrun.sh release
+      - name: Build app image
+        run: APP_TAG="sha-${GITHUB_SHA::7}" deploy/cloudrun.sh app
+      - name: Deploy
+        run: |
+          # Creating a revision can briefly need a second L4 while the old one drains;
+          # retry when the regional GPU quota is full.
+          for attempt in 1 2 3 4; do
+            if APP_TAG="sha-${GITHUB_SHA::7}" deploy/cloudrun.sh deploy; then exit 0; fi
+            echo "deploy attempt $attempt failed; retrying in 240s"
+            sleep 240
+          done
+          exit 1
