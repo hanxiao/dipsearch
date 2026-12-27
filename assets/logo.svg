@@ -1,6 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="dipsearch: a chip dipped in salsa, drawn as a magnifying glass">
-<mask id="m"><rect width="64" height="64" fill="#fff"/><path d="M25.0 26.8Q24.0 24.0 26.8 25.0L57.4 36.0Q63.0 38.0 58.8 42.2L42.2 58.8Q38.0 63.0 36.0 57.4Z" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round"/></mask>
-<circle cx="25" cy="25" r="23" fill="#E5452A" mask="url(#m)"/>
-<path d="M25.0 26.8Q24.0 24.0 26.8 25.0L57.4 36.0Q63.0 38.0 58.8 42.2L42.2 58.8Q38.0 63.0 36.0 57.4Z" fill="#FFBE3D"/>
-<path d="M11.5 25A13.5 13.5 0 0 1 25 11.5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 36 220 212" role="img" aria-label="dipsearch: a tortilla chip with its corner in salsa">
+  <defs>
+    <linearGradient id="chip" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffdc82"/><stop offset="1" stop-color="#f0ab3c"/></linearGradient>
+    <linearGradient id="salsa" x1=".2" y1="0" x2=".5" y2="1"><stop stop-color="#ff8142"/><stop offset="1" stop-color="#e8431a"/></linearGradient>
+  </defs>
+  <g stroke="#3b2111" stroke-width="9" stroke-linejoin="round">
+    <path fill="#c17a1f" d="M62 206L114 62Q118 51 127 60L225 156Q233 165 221 169L73 215Q58 218 62 206Z"/>
+    <path fill="url(#chip)" d="M56 194L108 50Q112 39 121 48L219 144Q227 153 215 157L67 203Q52 206 56 194Z"/>
+  </g>
+  <g fill="#c9822a"><ellipse cx="125" cy="80" rx="6" ry="4"/><ellipse cx="153" cy="108" rx="8" ry="5"/><ellipse cx="112" cy="122" rx="7" ry="4.500"/><ellipse cx="184" cy="138" rx="7" ry="4.500"/><ellipse cx="145" cy="146" rx="8" ry="5"/></g>
+  <path fill="url(#salsa)" stroke="#3b2111" stroke-width="9" stroke-linejoin="round" d="M38 184C34 166 50 154 64 162C72 147 92 148 99 163C115 160 125 174 118 188C126 202 118 216 104 217C100 233 81 240 69 229C54 235 39 224 42 209C27 203 26 190 38 184Z"/>
+  <path fill="none" stroke="#ffc09a" stroke-width="6" stroke-linecap="round" d="M52 181Q55 172 65 172"/>
+  <rect x="76" y="198" width="16" height="10" rx="4" fill="#3d9a45" transform="rotate(18 84 203)"/><circle cx="92" cy="179" r="6.500" fill="#b92812"/>
 </svg>

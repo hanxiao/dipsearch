@@ -2,9 +2,9 @@
 
 <p align="center">Deep research behind the OpenAI and Anthropic APIs, with the model on your own GPU.</p>
 
-This is [node-DeepResearch](https://github.com/jina-ai/node-DeepResearch) (February 2025) rewritten on the December 2026 stack: 907 lines instead of 8,982. Turns out Pi + Jina MCP is all you need.
+This is [node-DeepResearch](https://github.com/jina-ai/node-DeepResearch) (February 2025) rewritten on the December 2026 stack: 910 lines instead of 8,982. Turns out Pi + Jina MCP is all you need.
 
-<p align="center"><img src="assets/architecture.svg" alt="A request passes the input guard, takes one of four model slots, alternates between the model and Jina tools for up to 16 turns, then passes the output guard and the scrubber."></p>
+<p align="center"><img src="assets/architecture.svg" alt="Two parts. Remote: Jina MCP, with security_check and the search and read tools. Local: dipsearch, one container on one L4 GPU, where a question passes the input guard, the Pi research loop backed by llama-server, the output guard and the scrubber."></p>
 
 ## Run
 
@@ -32,10 +32,11 @@ curl -N http://127.0.0.1:8091/v1/chat/completions \
 | `GET /health`, `GET /ping` | Health probes |
 
 - **Key:** send your Jina key as `Authorization: Bearer`, `x-api-key` or `X-Jina-API-Key`. It is used only for Jina MCP calls and never stored.
-- **Streaming:** the trace streams live. The answer arrives in one piece, because it has to pass the output guard first.
+- **Streaming:** the trace streams live. The answer arrives in one piece, because it has to pass the output guard first. An SSE comment every 15 s keeps quiet streams open.
 - **Extras:** a `dipsearch` field carries tool events and run stats: turns, tool calls, tokens and time. Anthropic streams leave it out.
 - **Ignored:** `model` (each server runs one), your own `tools`, sampling parameters and old DeepSearch fields.
-- **Limits:** 10 MB per request and 510 s per run. A request that waits 120 s for a slot gets a 429.
+- **Queue:** four requests run at once and the rest wait their turn, first come, first served. After 15 minutes in line, a request gets a 429.
+- **Limits:** 10 MB per request and 510 s per run, not counting the wait.
 
 ## Safety
 
@@ -50,6 +51,8 @@ Every completion that gets as far as the input guard logs one JSON line, `"log":
 ## Models
 
 Each recipe in `deploy/models.json` is tuned for one L4 (24 GB) with four slots. Pick one with `deploy/up.sh <id>`.
+
+Context is per slot on the VM. llama.cpp fits it to the free GPU memory, so it can differ elsewhere: production on Cloud Run gets 12,288. `deploy/up.sh` and the container pick up the real value; with your own server, set `DIPSEARCH_CONTEXT_WINDOW`.
 
 | `<id>` | Quant and drafter | Images | Context per slot | [AA](https://artificialanalysis.ai/) v5 | FRAMES, 8 questions | FRAMES, 24 questions x 2 |
 |---|---|---|---:|---:|---:|---:|
@@ -70,14 +73,14 @@ Answers are graded by a second model through the `pi` CLI. For long runs, create
 
 ## Deploy
 
-Production is the Cloud Run service `node-deep-research`: one container per L4 running both llama-server and dipsearch, with 1 to 3 instances. **A push to `main` that can change the image is tested, built and deployed** by [cd.yml](.github/workflows/cd.yml). By hand:
+Production is the Cloud Run service `node-deep-research`: one container per L4 running both llama-server and dipsearch, with 1 to 3 instances. Each one runs 4 requests and queues 8 more. **A push to `main` that can change the image is tested, built and deployed** by [cd.yml](.github/workflows/cd.yml). By hand:
 
 ```bash
 deploy/cloudrun.sh weights   # once: llama.cpp and the model, 33 GB
 deploy/cloudrun.sh release   # build the app on top, then deploy
 ```
 
-By hand, also set `DIPSEARCH_SERVICE_ACCOUNT` to the account in `cd.yml`. The project, region and image names are variables at the top of the script.
+By hand, also set `DIPSEARCH_SERVICE_ACCOUNT` to the account in `cd.yml`. The project, region and image names are variables at the top of the script. It needs a recent gcloud; CI uses 595.
 
 To run the same container on your own NVIDIA GPU:
 

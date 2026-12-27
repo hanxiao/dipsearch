@@ -26,7 +26,7 @@ export function loadConfig() {
     guard: env.DIPSEARCH_GUARD_MODE !== 'off',
     jinaMcpUrl: env.JINA_MCP_URL || JSON.parse(readRepoFile('.pi/mcp.json')).mcpServers.jina.url,
     maxTurns: num('DIPSEARCH_MAX_TURNS', 16, 1),
-    queueTimeoutMs: num('DIPSEARCH_QUEUE_TIMEOUT_MS', 120000, 1000),
+    queueTimeoutMs: num('DIPSEARCH_QUEUE_TIMEOUT_MS', 900000, 1000),
     requestTimeoutMs: num('DIPSEARCH_REQUEST_TIMEOUT_MS', 510000, 10000),
     host: env.DIPSEARCH_HOST || '127.0.0.1',
     port: num('DIPSEARCH_PORT', 8091, 1),

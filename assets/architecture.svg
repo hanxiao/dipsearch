@@ -1,30 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" role="img" aria-label="A request passes the input guard, takes one of four model slots, alternates between the model and Jina tools for up to 16 turns, then passes the output guard and the scrubber.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 484" role="img" aria-label="Two parts. Remote: Jina MCP, with security_check and the search and read tools. Local: dipsearch, one container on one L4 GPU, where a question passes the input guard, the Pi research loop backed by llama-server, the output guard and the scrubber before the answer goes out.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10Z"/></marker></defs>
 <style>
-  .paper{fill:#fffaf0} .box{fill:#f8edd8} text{fill:#2b1b12;font:500 14px ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
-  .b{font-weight:700;font-size:16px} .m{fill:#7d6650;font-weight:400} .c{font:500 13px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-  .line{fill:none;stroke:#e5452a;stroke-width:6;stroke-linecap:round} .stop{fill:#fffaf0;stroke:#e5452a;stroke-width:4} .ink{fill:#2b1b12} .rule{fill:none;stroke:#7d6650;stroke-width:1.5}
-  @media (prefers-color-scheme:dark){.paper{fill:#1a120d} .box{fill:#2a1d14} text,.ink{fill:#fbeed9} .m{fill:#b99f84} .stop{fill:#1a120d} .rule{stroke:#b99f84}}
+  text{fill:#2b1b12;font:400 14px ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  .t{font-weight:700;font-size:20px} .b{font-weight:650;font-size:16px} .c{font:600 13px ui-monospace,"SF Mono",Menlo,Consolas,monospace} .m{fill:#75604c;font-size:13.5px}
+  .remote{fill:#eaf1f8;stroke:#6b8fb3;stroke-width:1.5;stroke-dasharray:6 5} .tool{fill:#fff;stroke:#6b8fb3;stroke-width:1.5}
+  .local{fill:#fdf1da;stroke:#3b2111;stroke-width:2} .step{fill:#fff;stroke:#3b2111;stroke-width:1.5} .guard{fill:#ffe9dd;stroke:#e2501f;stroke-width:1.5} .io{fill:none;stroke:#a08a74;stroke-width:1.5}
+  .wire{fill:none;stroke:#3b2111;stroke-width:2} .head{fill:#3b2111}
+  @media (prefers-color-scheme:dark){text{fill:#f7ead6}.m{fill:#bfa88e}.remote{fill:#142130;stroke:#5d86b0}.tool{fill:#1d2e42;stroke:#5d86b0}.local{fill:#2a1d12;stroke:#c79a55}.step{fill:#3a2a1c;stroke:#c79a55}.guard{fill:#4a2415;stroke:#f0743f}.wire{stroke:#e6cfae}.head{fill:#e6cfae}.io{stroke:#8d7760}}
 </style>
-<rect class="paper" width="1000" height="440" rx="18"/>
-<rect class="box" x="130" y="152" width="748" height="264" rx="16"/>
-<text x="32" y="44" class="b">Jina MCP</text>
-<text x="32" y="64" class="m">your key, your quota</text>
-<text x="148" y="182" class="b">dipsearch</text>
-<text x="148" y="378" class="b">llama-server</text>
-<text x="148" y="398" class="m">Qwen4-35B-A3B on one L4</text>
-<path class="line" d="M52 226L220 226Q236 226 236 210L236 116Q236 100 252 100L268 100Q284 100 284 116L284 210Q284 226 300 226L364 226Q380 226 380 242L380 320Q380 336 396 336L420 336Q436 336 436 320L436 116Q436 100 452 100L476 100Q492 100 492 116L492 320Q492 336 508 336L532 336Q548 336 548 320L548 116Q548 100 564 100L588 100Q604 100 604 116L604 320Q604 336 620 336L644 336Q660 336 660 320L660 242Q660 226 676 226L700 226Q716 226 716 210L716 116Q716 100 732 100L748 100Q764 100 764 116L764 210Q764 226 780 226L936 226"/>
-<g class="stop"><circle cx="260" cy="100" r="7"/><circle cx="464" cy="100" r="7"/><circle cx="576" cy="100" r="7"/><circle cx="740" cy="100" r="7"/><circle cx="408" cy="336" r="7"/><circle cx="520" cy="336" r="7"/><circle cx="632" cy="336" r="7"/></g>
-<circle cx="52" cy="226" r="13" fill="#e5452a"/>
-<path d="M934 207Q934 201 940 204L974 222Q980 226 974 230L940 248Q934 251 934 245Z" fill="#ffbe3d"/>
-<text x="260" y="80" class="c" text-anchor="middle">security_check</text><text x="464" y="80" class="c" text-anchor="middle">search_web</text><text x="576" y="80" class="c" text-anchor="middle">read_url</text><text x="740" y="80" class="c" text-anchor="middle">security_check</text>
-<text x="260" y="254" text-anchor="middle">input guard</text><text x="740" y="254" text-anchor="middle">output guard</text>
-<g class="ink"><rect x="319.5" y="213" width="5" height="26" rx="2.5"/><rect x="327.5" y="213" width="5" height="26" rx="2.5"/><rect x="335.5" y="213" width="5" height="26" rx="2.5"/><rect x="343.5" y="213" width="5" height="26" rx="2.5"/></g>
-<text x="334" y="254" text-anchor="middle">4 slots</text>
-<rect class="ink" x="806" y="217" width="46" height="18" rx="4"/>
-<text x="829" y="254" text-anchor="middle">scrub</text>
-<text x="408" y="364" text-anchor="middle">pick a tool</text><text x="520" y="364" text-anchor="middle">pick a tool</text><text x="632" y="364" text-anchor="middle">answer</text>
-<path class="rule" d="M380 378v6h280v-6"/>
-<text x="520" y="402" class="m" text-anchor="middle">up to 16 turns, then no more tools</text>
-<text x="32" y="262" class="b">question</text><text x="32" y="281" class="m">OpenAI or</text><text x="32" y="298" class="m">Anthropic API</text>
-<text x="968" y="262" class="b" text-anchor="end">answer</text><text x="968" y="281" class="m" text-anchor="end">after a live</text><text x="968" y="298" class="m" text-anchor="end">trace</text>
+<rect class="remote" x="170" y="1" width="660" height="140" rx="16"/>
+<text x="194" y="32" class="t">Jina MCP</text>
+<text x="806" y="32" class="m" text-anchor="end">remote: your key, your quota</text>
+<rect class="tool" x="194" y="50" width="180" height="70" rx="10"/>
+<text x="284" y="81.5" class="c" text-anchor="middle">security_check</text>
+<text x="284" y="102.5" class="m" text-anchor="middle">prompt injection?</text>
+<rect class="tool" x="410" y="50" width="180" height="70" rx="10"/>
+<text x="500" y="81.5" class="c" text-anchor="middle">search_web, read_url</text>
+<text x="500" y="102.5" class="m" text-anchor="middle">arXiv, SSRN, Jina blog</text>
+<rect class="tool" x="626" y="50" width="180" height="70" rx="10"/>
+<text x="716" y="81.5" class="c" text-anchor="middle">security_check</text>
+<text x="716" y="102.5" class="m" text-anchor="middle">leaked secrets?</text>
+<rect class="local" x="170" y="213" width="660" height="270" rx="16"/>
+<rect class="guard" x="194" y="238" width="180" height="84" rx="10"/>
+<text x="284" y="276.5" class="b" text-anchor="middle">Input guard</text>
+<text x="284" y="297.5" class="m" text-anchor="middle">refuses attacks</text>
+<rect class="step" x="410" y="238" width="180" height="84" rx="10"/>
+<text x="500" y="276.5" class="b" text-anchor="middle">Pi research loop</text>
+<text x="500" y="297.5" class="m" text-anchor="middle">up to 16 turns</text>
+<rect class="guard" x="626" y="238" width="180" height="84" rx="10"/>
+<text x="716" y="276.5" class="b" text-anchor="middle">Output guard</text>
+<text x="716" y="297.5" class="m" text-anchor="middle">refuses leaks</text>
+<rect class="step" x="410" y="374" width="180" height="84" rx="10"/>
+<text x="500" y="412.5" class="b" text-anchor="middle">llama-server</text>
+<text x="500" y="433.5" class="m" text-anchor="middle">Qwen4-35B-A3B, 4 slots</text>
+<rect class="guard" x="626" y="374" width="180" height="84" rx="10"/>
+<text x="716" y="412.5" class="b" text-anchor="middle">Scrubber</text>
+<text x="716" y="433.5" class="m" text-anchor="middle">redacts keys, internals</text>
+<text x="194" y="412" class="t">dipsearch</text>
+<text x="194" y="434" class="m">local: one container</text>
+<text x="194" y="452" class="m">on one L4 GPU</text>
+<rect class="io" x="1" y="238" width="130" height="84" rx="10"/>
+<text x="66" y="267" class="b" text-anchor="middle">Question</text>
+<text x="66" y="288" class="m" text-anchor="middle">OpenAI or</text>
+<text x="66" y="306" class="m" text-anchor="middle">Anthropic API</text>
+<rect class="io" x="869" y="374" width="130" height="84" rx="10"/>
+<text x="934" y="403" class="b" text-anchor="middle">Answer</text>
+<text x="934" y="424" class="m" text-anchor="middle">after a</text>
+<text x="934" y="442" class="m" text-anchor="middle">live trace</text>
+<path class="wire" d="M284 236V122" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="296" y="182" class="m">check</text>
+<path class="wire" d="M500 236V122" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="512" y="182" class="m">tool calls</text>
+<path class="wire" d="M716 236V122" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="728" y="182" class="m">check</text>
+<path class="wire" d="M133 280H192" marker-end="url(#a)"/>
+<path class="wire" d="M376 280H408" marker-end="url(#a)"/>
+<path class="wire" d="M592 280H624" marker-end="url(#a)"/>
+<path class="wire" d="M716 324V372" marker-end="url(#a)"/>
+<path class="wire" d="M500 372V324" marker-end="url(#a)" marker-start="url(#a)"/>
+<path class="wire" d="M808 416H867" marker-end="url(#a)"/>
 </svg>

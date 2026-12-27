@@ -100,6 +100,17 @@ test('bad requests get an error in the caller\'s format', async () => {
   assert.equal((await fetch(`${base}/health`)).status, 200);
 });
 
+test('a stream that finds every slot taken waits in line and then gets its answer', async () => {
+  const holder = new AbortController();
+  const held = post('/v1/chat/completions', 'slow', { stream: true }, { signal: holder.signal });
+  await (await held).body.getReader().read(); // the slot is taken
+  const queued = await post('/v1/messages', 'news', { stream: true });
+  assert.equal(queued.status, 200);
+  const text = queued.text();
+  holder.abort();
+  assert.match(await text, /message_start[^]*\n: keep-alive\n\n[^]*Answer[^]*message_stop/);
+});
+
 test('a client that leaves frees its slot', async () => {
   const slow = new AbortController();
   const pending = post('/v1/chat/completions', 'slow', { stream: true }, { signal: slow.signal }).then((r) => r.text());

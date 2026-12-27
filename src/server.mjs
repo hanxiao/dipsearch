@@ -82,6 +82,14 @@ async function complete(req, res, wire) {
   const out = wire.writer(res, model, body);
 
   const record = { id: crypto.randomBytes(8).toString('hex'), format: wire.name, stream };
+  const openStream = () => {
+    if (res.headersSent) return;
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    out.start();
+  };
+  // Clients and proxies drop a stream that goes quiet, in the queue or during a long answer, so send an SSE comment every 15 s.
+  const keepAlive = () => { if (!gone.signal.aborted) { openStream(); res.write(': keep-alive\n\n'); } };
+  let beat;
   const log = (status, outcome, fields) => console.log(JSON.stringify({
     log: 'dipsearch.request', at: new Date().toISOString(), ...record, status, outcome, duration_ms: elapsed(), ...fields,
   }));
@@ -99,6 +107,8 @@ async function complete(req, res, wire) {
     }
 
     const queuedAt = Date.now();
+    if (stream) beat = setInterval(keepAlive, 15000);
+    if (stream && busy >= config.slots) keepAlive();
     try {
       await acquireSlot(gone.signal);
     } catch (e) {
@@ -110,18 +120,10 @@ async function complete(req, res, wire) {
     record.queue_ms = Date.now() - queuedAt;
     let run;
     try {
-      const timeoutMs = config.requestTimeoutMs - elapsed();
       if (gone.signal.aborted) return log(499, 'client_closed_in_queue');
-      if (timeoutMs < 15000) {
-        log(429, 'no_time_after_queue');
-        throw httpError(429, 'server busy: insufficient time remaining before request timeout');
-      }
-      if (stream) {
-        res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
-        out.start();
-      }
+      if (stream) openStream();
       const onTrace = (text, event) => { if (stream && !gone.signal.aborted) out.trace(scrub(text), scrub(event)); };
-      run = await research({ jinaKey, systemPrompt, promptText, images, onTrace, timeoutMs, signal: gone.signal }).catch((e) => {
+      run = await research({ jinaKey, systemPrompt, promptText, images, onTrace, timeoutMs: config.requestTimeoutMs, signal: gone.signal }).catch((e) => {
         const status = e.status ?? 502;
         log(status, 'agent_error', { code: e.code ?? 'agent_error', aborted: gone.signal.aborted });
         throw httpError(status, e.message);
@@ -156,6 +158,7 @@ async function complete(req, res, wire) {
     if (res.headersSent) { if (!res.destroyed) out.fail(scrub(e.message)); }
     else throw httpError(e.status ?? 500, scrub(e.message), e.status && e.code);
   } finally {
+    clearInterval(beat);
     await guard?.close();
   }
 }
