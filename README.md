@@ -1,7 +1,5 @@
 <h1 align="center"><img src="assets/logo.svg" width="72" alt=""><br>dipsearch</h1>
 
-<p align="center">Deep research behind the OpenAI and Anthropic APIs, with the model on your own GPU.</p>
-
 This is [node-DeepResearch](https://github.com/jina-ai/node-DeepResearch) (February 2025) rewritten on the December 2026 stack: 910 lines instead of 8,982. Turns out Pi + Jina MCP is all you need.
 
 <p align="center"><img src="assets/architecture.svg" alt="Two parts. Remote: Jina MCP, with security_check and the search and read tools. Local: dipsearch, one container on one L4 GPU, where a question passes the input guard, the Pi research loop backed by llama-server, the output guard and the scrubber."></p>
