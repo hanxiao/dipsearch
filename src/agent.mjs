@@ -52,10 +52,15 @@ function excludeDeepResearch(rawUrl) {
   }
 }
 
-export function mcpConfigFor({ jinaKey, vision, url }) {
+const VISUAL_TOOLS = ['search_images', 'capture_screenshot_url', 'extract_pdf'];
+const ALWAYS_HIDDEN_TOOLS = ['deep_research', 'sort_by_relevance', 'deduplicate_strings', 'guess_datetime_url'];
+
+export function mcpConfigFor({ jinaKey, vision, hasImages = false, url }) {
   const base = MCP_TEMPLATE.mcpServers?.jina || {};
-  const toolExposure = { ...(base.toolExposure || {}), deep_research: 'hidden' };
-  if (!vision) for (const name of ['search_images', 'capture_screenshot_url', 'extract_pdf']) toolExposure[name] = 'hidden';
+  const toolExposure = { ...(base.toolExposure || {}) };
+  for (const name of ALWAYS_HIDDEN_TOOLS) toolExposure[name] = 'hidden';
+  const visualExposure = vision && hasImages ? 'direct' : 'hidden';
+  for (const name of VISUAL_TOOLS) toolExposure[name] = visualExposure;
   const config = {
     ...base,
     url: excludeDeepResearch(url || base.url),
@@ -118,6 +123,7 @@ export async function createAgent(config) {
       trace: '', traceEvents: [], finalText: '', stopReason: null, error: null,
       toolCalls: 0, turns: 0, mcpToolMs: 0, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
       aborted: false, finished: false, pendingTool: new Map(),
+      toolCounts: {}, wrapUpTriggered: false, terminatedByBudget: false, synthesisRetry: false,
     };
     let session = null;
     let unsubscribe = null;
@@ -136,7 +142,7 @@ export async function createAgent(config) {
           },
           images: { autoResize: true },
         });
-        const mcpConfig = mcpConfigFor({ jinaKey, vision: config.vision, url: jinaMcpUrl });
+        const mcpConfig = mcpConfigFor({ jinaKey, vision: config.vision, hasImages: Boolean(images && images.length), url: jinaMcpUrl });
         const fullPrompt = composeSystemPrompt(systemPromptText, callerSystemText);
         const resolveBudgets = (pi) => {
           const activeNames = new Set(pi.getActiveTools?.() || []);
@@ -160,7 +166,11 @@ export async function createAgent(config) {
                 const overTurns = maxTurns > 0 && state.turns >= maxTurns;
                 if (!overTime && !overTurns) return undefined;
                 if (wrapUpTurn === null) wrapUpTurn = state.turns;
+                state.wrapUpTriggered = true;
+                // Drop every tool from the next request so the model answers from what it has.
+                try { pi.setActiveTools?.([]); } catch {}
                 if (state.turns >= wrapUpTurn + 2) {
+                  state.terminatedByBudget = true;
                   return {
                     block: true,
                     reason: 'Research budget exhausted. Stopping tool execution.',
@@ -212,6 +222,7 @@ export async function createAgent(config) {
           if (rec.type === 'tool_execution_start') {
             state.toolCalls += 1;
             const name = stripToolPrefix(rec.toolName);
+            state.toolCounts[name] = (state.toolCounts[name] || 0) + 1;
             const safeArgs = publicToolArgs(name, rec.args);
             let argsStr = JSON.stringify(safeArgs);
             if (argsStr.length > 300) argsStr = argsStr.slice(0, 300) + '…';
@@ -254,6 +265,18 @@ export async function createAgent(config) {
 
         await session.prompt(promptText, images && images.length ? { images } : undefined);
         state.finalText = session.getLastAssistantText() || '';
+        // A turn that ended with no answer text (e.g. the model spent its output budget on
+        // reasoning) gets one tool-less synthesis attempt while time remains.
+        if (!state.finalText && !state.aborted && !timedOut && hardTimeoutMs - (Date.now() - startedAt) > 8000) {
+          state.synthesisRetry = true;
+          try {
+            session.setActiveToolsByName([]);
+            await session.prompt(WRAP_UP_REASON);
+          } catch (e) {
+            state.error = state.error || (e?.message || String(e));
+          }
+          state.finalText = session.getLastAssistantText() || '';
+        }
         if (timedOut && !state.finalText) {
           throw Object.assign(new Error('research request timed out before completion'), { status: 504 });
         }
@@ -288,7 +311,9 @@ export async function createAgent(config) {
       return {
         finalText: state.finalText, trace: state.trace, traceEvents: state.traceEvents,
         stopReason: state.stopReason === 'length' ? 'length' : 'stop', aborted: state.aborted,
-        toolCalls: state.toolCalls, turns: state.turns, mcpToolMs: state.mcpToolMs, usage: state.usage, durationMs: Date.now() - startedAt,
+        toolCalls: state.toolCalls, toolCounts: state.toolCounts, turns: state.turns, mcpToolMs: state.mcpToolMs,
+        wrapUpTriggered: state.wrapUpTriggered, terminatedByBudget: state.terminatedByBudget,
+        synthesisRetry: state.synthesisRetry, usage: state.usage, durationMs: Date.now() - startedAt,
       };
     }
 

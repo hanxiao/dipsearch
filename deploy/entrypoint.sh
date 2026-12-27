@@ -83,6 +83,7 @@ echo "[entrypoint] starting llama-server on ${LLAMA_HOST}:${LLAMA_PORT} (model $
   --load-mode mmap --lazy-mode on \
   -ot per_layer_token_embd=CPU \
   --jinja \
+  --no-reasoning-preserve \
   --alias "$MODEL_ID" \
   --parallel "$LLAMA_PARALLEL" \
   --host "$LLAMA_HOST" \

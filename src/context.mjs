@@ -9,6 +9,8 @@ const IMAGE_TOKENS = 1024;
 const MESSAGE_OVERHEAD_TOKENS = 16;
 const DEFAULT_TOOL_TOKENS = 200;
 const BASE_TEMPLATE_TOKENS = 400;
+const OUTPUT_BUDGET_FRACTION = 0.35;
+const CONTEXT_SAFETY_TOKENS = 256;
 
 export function estimateTextTokens(text) {
   if (!text) return 0;
@@ -132,16 +134,18 @@ export function computeContextBudgets({
   toolsTokens = null,
 }) {
   const ctx = Math.max(4096, Number(contextWindow) || 12288);
+  // The request advertises effectiveMaxTokens, so the message budget is derived from it:
+  // systemOverhead + messageBudget + effectiveMaxTokens + slack <= context window.
   const effectiveMaxTokens = Math.min(
     Math.max(256, Number(maxTokens) || 8192),
-    Math.max(1024, Math.floor(ctx * 0.35)),
+    Math.max(1024, Math.floor(ctx * OUTPUT_BUDGET_FRACTION)),
   );
   const resolvedToolsTokens = Number.isFinite(toolsTokens)
     ? Math.max(0, toolsTokens)
     : Math.max(0, toolCount) * DEFAULT_TOOL_TOKENS;
   const systemOverhead = estimateTextTokens(systemPromptText) + resolvedToolsTokens + BASE_TEMPLATE_TOKENS;
-  const outputReserve = Math.min(2048, Math.max(1024, Math.floor(ctx * 0.12)));
-  const messageBudget = Math.max(2048, ctx - systemOverhead - outputReserve);
+  const outputReserve = effectiveMaxTokens + CONTEXT_SAFETY_TOKENS;
+  const messageBudget = Math.max(1024, ctx - systemOverhead - outputReserve);
   const maxToolResultBytes = Math.min(20000, Math.max(3000, Math.floor(messageBudget * 0.35 * AVG_BYTES_PER_TOKEN)));
   return {
     contextWindow: ctx,

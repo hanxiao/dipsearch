@@ -3,7 +3,7 @@
   "autoEnableCodemode": false,
   "mcpServers": {
     "jina": {
-      "url": "https://mcp.jina.ai/v1?safety_filter=on&exclude_tools=deep_research",
+      "url": "https://mcp.jina.ai/v1?exclude_tools=deep_research",
       "headers": {
         "Authorization": "Bearer ${JINA_API_KEY}"
       },
@@ -12,7 +12,13 @@
         "decide": "hidden",
         "security_check": "hidden",
         "primer": "hidden",
-        "deep_research": "hidden"
+        "deep_research": "hidden",
+        "sort_by_relevance": "hidden",
+        "deduplicate_strings": "hidden",
+        "guess_datetime_url": "hidden",
+        "search_images": "hidden",
+        "capture_screenshot_url": "hidden",
+        "extract_pdf": "hidden"
       }
     }
   }

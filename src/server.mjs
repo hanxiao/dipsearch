@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { loadConfig, REPO_ROOT } from './config.mjs';
 import { composeSystemPrompt, createAgent } from './agent.mjs';
 import { preparePrompt } from './prompt.mjs';
-import { createGuard, REFUSAL_TEXT, scrubInternal } from './security.mjs';
+import { createGuard, inputGuardAction, outputGuardAction, REFUSAL_TEXT, scrubInternal } from './security.mjs';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
 const SYSTEM_PROMPT_TEXT = fs.readFileSync(path.join(REPO_ROOT, 'prompts', 'system.md'), 'utf8');
@@ -198,26 +198,29 @@ function securityStrategy(key) {
   return { secrets: [key, process.env.JINA_API_KEY, config.apiKey].filter(Boolean), extra: INTERNAL_TERMS };
 }
 
-async function guardInput({ guard, prepared, format, res }) {
-  if (config.guardMode === 'off') return true;
-  const unavailable = { ok: false, status: 503, code: 'security_check_unavailable' };
-  const verdict = await guard.checkInput({ text: prepared.promptText, systemText: prepared.system || '' }).catch(() => unavailable);
-  if (verdict?.ok) return true;
-  const status = verdict?.status || (verdict?.blocked ? 400 : 503);
-  sendError(res, format, status, securityMessage(verdict, 'request blocked by security policy'), { code: verdict?.code || 'security_policy_blocked' });
-  return false;
+function logRequest(record) {
+  console.log(JSON.stringify({ log: 'dipsearch.request', at: new Date().toISOString(), ...record }));
 }
 
+async function guardInput({ guard, prepared, format, res }) {
+  if (config.guardMode === 'off') return { ok: true, outcome: 'off' };
+  const unavailable = { ok: false, status: 503, code: 'security_check_unavailable' };
+  const verdict = await guard.checkInput({ text: prepared.promptText, systemText: prepared.system || '' }).catch(() => unavailable);
+  const decision = inputGuardAction(verdict);
+  if (decision.action === 'proceed') return { ok: true, outcome: decision.outcome, code: decision.code || null };
+  const status = decision.status || (verdict?.blocked ? 400 : 503);
+  sendError(res, format, status, securityMessage(verdict, 'request blocked by security policy'), { code: decision.code || 'security_policy_blocked' });
+  return { ok: false, status, outcome: decision.outcome, code: decision.code || null };
+}
+
+// Only an explicit trigger refuses the answer; a decision-model failure keeps it, still scrubbed.
 async function guardOutput({ guard, ans, fullPrompt }) {
-  if (config.guardMode === 'off') return { blocked: false, unavailable: false, answer: ans };
+  if (config.guardMode === 'off') return { blocked: false, answer: ans, outcome: 'off' };
   const unavailable = { ok: false, status: 503, code: 'security_check_unavailable' };
   const verdict = await guard.checkOutput({ response: ans, systemPrompt: fullPrompt }).catch(() => unavailable);
-  if (verdict?.ok) return { blocked: false, unavailable: false, answer: ans };
-  const blocked = Boolean(verdict?.blocked);
-  return {
-    blocked, unavailable: !blocked, status: verdict?.status || (blocked ? 400 : 503),
-    code: verdict?.code || 'security_policy_blocked', message: securityMessage(verdict), answer: REFUSAL_TEXT,
-  };
+  const decision = outputGuardAction(verdict);
+  if (decision.action === 'refuse') return { blocked: true, answer: REFUSAL_TEXT, outcome: decision.outcome, status: decision.status, code: decision.code };
+  return { blocked: false, answer: ans, outcome: decision.outcome, status: decision.status || null, code: decision.code || null };
 }
 
 // ---------- Core run ----------
@@ -227,12 +230,21 @@ async function runVariant(args) {
 }
 
 async function runWithGuard({ format, body, key, res, prepared, requested, stream, reqStartedAt }, guard) {
+  const reqId = crypto.randomBytes(8).toString('hex');
   const fullPrompt = composeSystemPrompt(SYSTEM_PROMPT_TEXT, prepared.system || null);
   const scrub = { ...securityStrategy(key), systemPrompt: fullPrompt };
   const clean = (text) => scrubInternal(text, scrub);
 
-  if (!(await guardInput({ guard, prepared, format, res }))) return;
+  const inputCheck = await guardInput({ guard, prepared, format, res });
+  if (!inputCheck.ok) {
+    logRequest({
+      id: reqId, format, stream, status: inputCheck.status, outcome: 'input_guard',
+      duration_ms: Date.now() - reqStartedAt, guard_in: inputCheck.outcome, guard_in_code: inputCheck.code || null,
+    });
+    return;
+  }
 
+  const queueStartedAt = Date.now();
   const slot = semaphore.acquire(config.queueTimeoutMs);
   let clientGone = false;
   const onClose = () => { clientGone = true; slot.cancel(); };
@@ -243,17 +255,25 @@ async function runWithGuard({ format, body, key, res, prepared, requested, strea
   } catch (e) {
     res.off('close', onClose);
     const timedOut = e.code === 'QUEUE_TIMEOUT';
-    throw Object.assign(new Error(timedOut ? 'server busy: queue wait exceeded' : clean(e.message || String(e))), { status: timedOut ? 429 : 500 });
+    const status = timedOut ? 429 : 500;
+    logRequest({
+      id: reqId, format, stream, status, outcome: 'queue_error', code: timedOut ? 'queue_timeout' : (e.code || 'queue_error'),
+      duration_ms: Date.now() - reqStartedAt, queue_ms: Date.now() - queueStartedAt, guard_in: inputCheck.outcome,
+    });
+    throw Object.assign(new Error(timedOut ? 'server busy: queue wait exceeded' : clean(e.message || String(e))), { status });
   }
   res.off('close', onClose);
   if (clientGone || res.destroyed) {
     release();
+    logRequest({ id: reqId, format, stream, status: 499, outcome: 'client_closed_in_queue', duration_ms: Date.now() - reqStartedAt, queue_ms: Date.now() - queueStartedAt, guard_in: inputCheck.outcome });
     return;
   }
+  const queueMs = Date.now() - queueStartedAt;
 
   const remainingMs = config.requestTimeoutMs - (Date.now() - reqStartedAt);
   if (remainingMs < 15000) {
     release();
+    logRequest({ id: reqId, format, stream, status: 429, outcome: 'no_time_after_queue', duration_ms: Date.now() - reqStartedAt, queue_ms: queueMs, guard_in: inputCheck.outcome });
     throw Object.assign(new Error('server busy: insufficient time remaining before request timeout'), { status: 429 });
   }
 
@@ -324,6 +344,10 @@ async function runWithGuard({ format, body, key, res, prepared, requested, strea
     finished = true;
     res.off('close', onClientClose);
     cleanup();
+    logRequest({
+      id: reqId, format, stream, status: e.status || 502, outcome: 'agent_error', code: e.code || 'agent_error',
+      duration_ms: Date.now() - reqStartedAt, queue_ms: queueMs, guard_in: inputCheck.outcome, aborted,
+    });
     if (!stream) throw Object.assign(new Error(message), { status: e.status || 502 });
     if (!res.destroyed) {
       if (format === 'openai') {
@@ -345,13 +369,21 @@ async function runWithGuard({ format, body, key, res, prepared, requested, strea
   const finishReason = result.stopReason === 'length' ? 'length' : 'stop';
   const rawAnswer = result.finalText || '';
   const outputGuard = await guardOutput({ guard, ans: rawAnswer, fullPrompt });
-  if (outputGuard.unavailable && !stream) {
-    throw Object.assign(new Error('security check unavailable, request blocked'), { status: outputGuard.status || 503, code: outputGuard.code || 'security_check_unavailable' });
-  }
-  const blocked = outputGuard.blocked || outputGuard.unavailable;
-  const ans = blocked ? REFUSAL_TEXT : clean(rawAnswer);
+  const blocked = outputGuard.blocked;
+  const ans = blocked ? REFUSAL_TEXT : clean(outputGuard.answer ?? rawAnswer);
   const traceOut = blocked ? '' : clean(result.trace || '');
   const usage = usageOpenAI(result.usage);
+  logRequest({
+    id: reqId, format, stream, status: 200, outcome: 'ok',
+    duration_ms: Date.now() - reqStartedAt, queue_ms: queueMs,
+    model: responseModel, turns: result.turns, tool_calls: result.toolCalls, tool_counts: result.toolCounts || {},
+    mcp_tool_ms: result.mcpToolMs, stop_reason: result.stopReason, finish_reason: finishReason,
+    final_chars: rawAnswer.length, trace_chars: (result.trace || '').length,
+    prompt_tokens: usage.prompt_tokens, completion_tokens: usage.completion_tokens, cached_tokens: stats.cached_tokens,
+    wrap_up: Boolean(result.wrapUpTriggered), terminated_by_budget: Boolean(result.terminatedByBudget),
+    synthesis_retry: Boolean(result.synthesisRetry), aborted: result.aborted,
+    guard_in: inputCheck.outcome, guard_out: outputGuard.outcome, guard_out_code: outputGuard.code || null,
+  });
 
   if (!stream) {
     const trace = blocked ? [] : result.traceEvents;

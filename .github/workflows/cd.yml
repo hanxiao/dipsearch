@@ -1,0 +1,41 @@
+# Push to main builds the app image and deploys node-deep-research to Cloud Run.
+# Docs and asset-only changes skip the deploy.
+name: cd
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '.gitignore'
+      - '.env.example'
+      - 'assets/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: dipsearch-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      DIPSEARCH_SERVICE_ACCOUNT: deep-research-cloud-run@research-df067.iam.gserviceaccount.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Syntax check
+        run: node --check src/*.mjs
+      - name: Unit tests
+        run: node --test test/security.test.mjs test/context.test.mjs test/agent.test.mjs test/agent-mcp.test.mjs
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCLOUD_SERVICE_ACCOUNT_SECRET_JSON }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build app image and deploy
+        run: APP_TAG="sha-${GITHUB_SHA::7}" deploy/cloudrun.sh release

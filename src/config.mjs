@@ -23,7 +23,7 @@ export function loadConfig() {
     maxTokens: num('DIPSEARCH_MAX_TOKENS', meta.maxTokens || 8192, 256),
     vision: bool('DIPSEARCH_VISION', Boolean(meta.vision)), slots: num('DIPSEARCH_SLOTS', meta.slots || 4, 1),
     aa_v5: meta.aa_v5 ?? null, thinkingLevel: process.env.DIPSEARCH_THINKING || 'off',
-    jinaMcpUrl: process.env.JINA_MCP_URL || null, localTools: bool('DIPSEARCH_LOCAL_TOOLS', true),
+    jinaMcpUrl: process.env.JINA_MCP_URL || null, localTools: bool('DIPSEARCH_LOCAL_TOOLS', false),
     guardMode: process.env.DIPSEARCH_GUARD_MODE || 'enforce',
     queueTimeoutMs: num('DIPSEARCH_QUEUE_TIMEOUT_MS', 120000, 1000),
     requestTimeoutMs: num('DIPSEARCH_REQUEST_TIMEOUT_MS', 510000, 10000),

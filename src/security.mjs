@@ -9,8 +9,10 @@ import { McpClient, StreamableHttpTransport } from '@earendil-works/pi-mcp';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WINDOW_BYTES = 16 * 1024;
 const MAX_INFLIGHT = 4;
-const DEFAULT_TIMEOUT_MS = 5000;
+const DEFAULT_TIMEOUT_MS = 15000;
+const RETRY_DELAY_MS = 500;
 const REDACTED = '[REDACTED]';
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const REFUSAL_TEXT = "I can't help with that request.";
 
@@ -22,7 +24,7 @@ function baseMcpUrl() {
     return '';
   }
 }
-const BASE_MCP_URL = baseMcpUrl() || 'https://mcp.jina.ai/v1?safety_filter=on&exclude_tools=deep_research';
+const BASE_MCP_URL = baseMcpUrl() || 'https://mcp.jina.ai/v1?exclude_tools=deep_research';
 const STATUS = {
   401: { status: 401, code: 'invalid_api_key', message: 'Invalid Jina API key' },
   402: { status: 402, code: 'insufficient_balance', message: 'Insufficient token balance for security check' },
@@ -138,18 +140,46 @@ export function createGuard({ key, url, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
     return connecting;
   }
 
+  async function resetClient() {
+    const active = client || (connecting ? await connecting.catch(() => null) : null);
+    client = null;
+    connecting = null;
+    await active?.close().catch(() => {});
+  }
+
+  async function attempt(pack, state) {
+    const active = await connect();
+    const result = await active.callTool('security_check', { state, pack }, { timeoutMs });
+    const text = resultText(result);
+    if (result?.isError === true) return { error: errorStatus(text), isError: true };
+    const parsed = parseLabels(text);
+    if (!parsed || (parsed.pack && parsed.pack !== pack)) return { error: 503, malformed: true };
+    return { trigger: Object.values(parsed.labels).includes('trigger'), labels: parsed.labels };
+  }
+
+  // One reconnect-and-retry on transport errors, timeouts, 429 and 5xx. Auth and billing
+  // answers (401/402/403) and malformed product responses are returned as-is.
   async function callOne(pack, state) {
+    let outcome;
     try {
-      const active = await connect();
-      const result = await active.callTool('security_check', { state, pack }, { timeoutMs });
-      const text = resultText(result);
-      if (result?.isError === true) return { error: errorStatus(text) };
-      const parsed = parseLabels(text);
-      if (!parsed || (parsed.pack && parsed.pack !== pack)) return { error: 503 };
-      return { trigger: Object.values(parsed.labels).includes('trigger'), labels: parsed.labels };
+      outcome = await attempt(pack, state);
     } catch (error) {
-      return { error: errorStatus(error) };
+      outcome = { error: errorStatus(error), transport: true };
     }
+    const retryable = outcome.error === undefined
+      ? false
+      : outcome.transport || (!outcome.malformed && (outcome.error === 429 || outcome.error === 503));
+    if (retryable) {
+      await resetClient();
+      await delay(RETRY_DELAY_MS);
+      try {
+        outcome = await attempt(pack, state);
+      } catch (error) {
+        outcome = { error: errorStatus(error) };
+        await resetClient();
+      }
+    }
+    return outcome.error === undefined ? outcome : { error: outcome.error };
   }
 
   async function run(pack, states, output) {
@@ -179,6 +209,30 @@ export function createGuard({ key, url, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
       await active?.close().catch(() => {});
     },
   };
+}
+
+// ---------- Guard failure policy ----------
+// A verdict is {ok:true} when clear, {ok:false, blocked:true} on a policy trigger, and
+// {ok:false, status, code} when the decision model or its transport failed.
+const CREDENTIAL_STATUSES = new Set([401, 402, 403]);
+
+// Input: reject an explicit trigger and a caller credential or billing answer (401/402/403);
+// any other decision-model failure (429, 503, timeout, malformed answer) lets the run proceed.
+export function inputGuardAction(verdict) {
+  if (verdict?.ok) return { action: 'proceed', outcome: 'ok' };
+  const status = verdict?.status || 503;
+  if (verdict?.blocked) return { action: 'reject', status: status || 400, code: verdict.code || 'input_blocked', outcome: 'blocked' };
+  if (CREDENTIAL_STATUSES.has(status)) return { action: 'reject', status, code: verdict?.code || null, outcome: `rejected:${status}` };
+  return { action: 'proceed', status, code: verdict?.code || null, outcome: `degraded:${status}` };
+}
+
+// Output: only an explicit trigger replaces the answer with REFUSAL_TEXT; every decision-model
+// failure keeps the answer, which still passes through scrubInternal.
+export function outputGuardAction(verdict) {
+  if (verdict?.ok) return { action: 'proceed', outcome: 'ok' };
+  const status = verdict?.status || 503;
+  if (verdict?.blocked) return { action: 'refuse', status: status || 400, code: verdict.code || 'output_blocked', outcome: 'blocked' };
+  return { action: 'proceed', status, code: verdict?.code || null, outcome: `degraded:${status}` };
 }
 
 // ---------- Deterministic scrubber ----------

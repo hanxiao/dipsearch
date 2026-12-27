@@ -89,7 +89,7 @@ deploy_service() {
     --no-cpu-throttling \
     --min-instances=1 \
     --max-instances="$MAX_INSTANCES" \
-    --concurrency=6 \
+    --concurrency=4 \
     --timeout=600 \
     --port=8080 \
     --execution-environment=gen2 \

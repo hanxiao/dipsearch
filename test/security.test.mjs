@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import os from 'node:os';
-import { createGuard, scrubInternal, REFUSAL_TEXT } from '../src/security.mjs';
+import { createGuard, inputGuardAction, outputGuardAction, scrubInternal, REFUSAL_TEXT } from '../src/security.mjs';
 
 const KEY = 'jina_testcallerkey1234567890';
 const SESSION = 'mock-session-1';
@@ -175,17 +175,17 @@ test('output guard allows clear labels and sends pack secret-exfiltration with o
   );
 });
 
-test('isError responses map to 401/402/403/429/503 without retry', async () => {
+test('isError responses map to 401/402/403 without retry and to 429/503 after one retry', async () => {
   const cases = [
-    ['Authentication failed. Please set your API key in the Jina AI MCP settings. Get a free 10M-token API key with no signup at https://jina.ai/?sui=apikey. Reason given: Invalid API key.', 401],
-    ['Insufficient balance.', 402],
-    ['This key is out of quota. Please top up this key at https://jina.ai', 402],
-    ['Error: Security check failed - 403 Forbidden - key not allowed', 403],
-    ['Rate limit exceeded. Please upgrade your API key to get higher rate limits.', 429],
-    ['Error: Security check failed - 500 Internal Server Error - boom', 503],
-    ['something unexpected happened', 503],
+    ['Authentication failed. Please set your API key in the Jina AI MCP settings. Get a free 10M-token API key with no signup at https://jina.ai/?sui=apikey. Reason given: Invalid API key.', 401, 1],
+    ['Insufficient balance.', 402, 1],
+    ['This key is out of quota. Please top up this key at https://jina.ai', 402, 1],
+    ['Error: Security check failed - 403 Forbidden - key not allowed', 403, 1],
+    ['Rate limit exceeded. Please upgrade your API key to get higher rate limits.', 429, 2],
+    ['Error: Security check failed - 500 Internal Server Error - boom', 503, 2],
+    ['something unexpected happened', 503, 2],
   ];
-  for (const [text, status] of cases) {
+  for (const [text, status, calls] of cases) {
     await withMcp(
       (msg) => toolReply(msg, { yaml: text, isError: true }),
       async ({ url, requests }) => {
@@ -195,7 +195,7 @@ test('isError responses map to 401/402/403/429/503 without retry', async () => {
         assert.equal(result.status, status, text);
         assert.equal(typeof result.code, 'string');
         assert.ok(result.code.length > 0);
-        assert.equal(toolCalls(requests).length, 1, `no retry for: ${text}`);
+        assert.equal(toolCalls(requests).length, calls, `unexpected call count for: ${text}`);
         await guard.close();
       },
     );
@@ -255,7 +255,7 @@ test('missing key returns 401 without calling the MCP endpoint', async () => {
   );
 });
 
-test('timeout fails closed with 503 on call and on connect', async () => {
+test('timeout fails closed with 503 after one reconnect retry, on call and on connect', async () => {
   await withMcp(
     async (msg) => {
       await delay(300);
@@ -267,7 +267,7 @@ test('timeout fails closed with 503 on call and on connect', async () => {
       assert.equal(result.ok, false);
       assert.equal(result.status, 503);
       assert.equal(result.code, 'security_check_unavailable');
-      assert.equal(toolCalls(requests).length, 1);
+      assert.equal(toolCalls(requests).length, 2);
       await guard.close();
     },
   );
@@ -455,4 +455,27 @@ test('scrubInternal leaves benign text and public documentation untouched', () =
   const text = 'Application servers usually listen on /usr/local paths. See the public docs for examples.';
   assert.equal(scrubInternal(text), text);
   assert.equal(scrubInternal(''), '');
+});
+
+test('guard failure policy keeps answers on decision-model errors and blocks only on triggers and credentials', () => {
+  assert.equal(inputGuardAction({ ok: true }).action, 'proceed');
+  assert.equal(inputGuardAction({ ok: false, blocked: true, status: 400, code: 'input_blocked' }).action, 'reject');
+  for (const status of [401, 402, 403]) {
+    const decision = inputGuardAction({ ok: false, blocked: false, status });
+    assert.equal(decision.action, 'reject', `input ${status}`);
+    assert.equal(decision.status, status);
+  }
+  for (const status of [429, 503]) {
+    const decision = inputGuardAction({ ok: false, blocked: false, status, code: 'security_check_unavailable' });
+    assert.equal(decision.action, 'proceed', `input ${status}`);
+    assert.equal(decision.outcome, `degraded:${status}`);
+  }
+
+  assert.equal(outputGuardAction({ ok: true }).action, 'proceed');
+  assert.equal(outputGuardAction({ ok: false, blocked: true, status: 400, code: 'output_blocked' }).action, 'refuse');
+  for (const status of [401, 402, 403, 429, 503]) {
+    const decision = outputGuardAction({ ok: false, blocked: false, status });
+    assert.equal(decision.action, 'proceed', `output ${status}`);
+    assert.equal(decision.outcome, `degraded:${status}`);
+  }
 });

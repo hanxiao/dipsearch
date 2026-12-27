@@ -37,7 +37,7 @@
           "dir": "/opt/models/qwen4-35b-a3b"
         }
       ],
-      "serveArgs": "-m /opt/models/qwen4-35b-a3b/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mmproj /opt/models/qwen4-35b-a3b/mmproj-F16.gguf --spec-type draft-mtp --spec-draft-n-max 2 -ngl 99 -fa on --cache-type-k q4_0 --cache-type-v q4_0 --fit-target 768 -ub 512 -b 2048 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --jinja --alias qwen4-35b-a3b --parallel 4 --host 0.0.0.0 --port 8080 --api-key ${KEY}"
+      "serveArgs": "-m /opt/models/qwen4-35b-a3b/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mmproj /opt/models/qwen4-35b-a3b/mmproj-F16.gguf --spec-type draft-mtp --spec-draft-n-max 2 -ngl 99 -fa on --cache-type-k q4_0 --cache-type-v q4_0 --fit-target 768 -ub 512 -b 2048 --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --jinja --no-reasoning-preserve --alias qwen4-35b-a3b --parallel 4 --host 0.0.0.0 --port 8080 --api-key ${KEY}"
     },
     "nanbeige4.3-3b": {
       "label": "Nanbeige4.3-3B",

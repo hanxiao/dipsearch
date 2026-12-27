@@ -15,7 +15,7 @@ test('.pi/mcp.json hides and excludes deep_research', () => {
   const jina = cfg.mcpServers.jina;
   const url = new URL(jina.url);
   assert.equal(url.origin + url.pathname, 'https://mcp.jina.ai/v1');
-  assert.equal(url.searchParams.get('safety_filter'), 'on');
+  assert.equal(url.searchParams.get('safety_filter'), null);
   assert.deepEqual(excludedTools(jina.url), ['deep_research']);
   assert.equal(jina.toolExposure.deep_research, 'hidden');
   assert.equal(jina.toolExposure.security_check, 'hidden');
@@ -27,7 +27,7 @@ test('mcpConfigFor default hides deep_research and keeps security_check enabled'
   assert.equal(config.toolExposure.deep_research, 'hidden');
   assert.equal(config.toolExposure.security_check, 'hidden');
   const url = new URL(config.url);
-  assert.equal(url.searchParams.get('safety_filter'), 'on');
+  assert.equal(url.searchParams.get('safety_filter'), null);
   assert.deepEqual(excludedTools(config.url), ['deep_research']);
   assert.ok(!excludedTools(config.url).includes('security_check'));
   assert.equal(config.headers.Authorization, `Bearer ${KEY}`);
