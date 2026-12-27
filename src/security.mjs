@@ -1,84 +1,26 @@
-// Security guard for dipsearch: input and output checks call the Jina MCP security_check
-// tool through one pi-mcp client per request, and a deterministic scrubber redacts internal text.
-import fs from 'node:fs';
+// Two layers: Jina MCP security_check before and after the agent, and a deterministic scrubber on everything we send.
 import os from 'node:os';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { McpClient, StreamableHttpTransport } from '@earendil-works/pi-mcp';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WINDOW_BYTES = 16 * 1024;
 const MAX_INFLIGHT = 4;
-const DEFAULT_TIMEOUT_MS = 15000;
-const RETRY_DELAY_MS = 500;
 const REDACTED = '[REDACTED]';
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const REFUSAL_TEXT = "I can't help with that request.";
 
-function baseMcpUrl() {
-  try {
-    const cfg = JSON.parse(fs.readFileSync(path.resolve(HERE, '..', '.pi', 'mcp.json'), 'utf8'));
-    return cfg?.mcpServers?.jina?.url || '';
-  } catch {
-    return '';
-  }
-}
-const BASE_MCP_URL = baseMcpUrl() || 'https://mcp.jina.ai/v1?exclude_tools=deep_research';
-const STATUS = {
+// ---------- Guard ----------
+const FAILURES = {
   401: { status: 401, code: 'invalid_api_key', message: 'Invalid Jina API key' },
   402: { status: 402, code: 'insufficient_balance', message: 'Insufficient token balance for security check' },
   403: { status: 403, code: 'forbidden', message: 'Jina API key is not allowed to use security check' },
   429: { status: 429, code: 'rate_limit_exceeded', message: 'Rate limit exceeded' },
+  503: { status: 503, code: 'security_check_unavailable', message: 'security check unavailable' },
 };
-const UNAVAILABLE = { status: 503, code: 'security_check_unavailable', message: 'security check unavailable' };
 
-// ---------- Windowing ----------
-// Split long text into UTF-8 windows of at most 16KB, preferring newline boundaries.
-function splitWindows(text, maxBytes = WINDOW_BYTES) {
-  const s = String(text ?? '');
-  if (!s) return [];
-  if (Buffer.byteLength(s, 'utf8') <= maxBytes) return [s];
-
-  const windows = [];
-  let current = '';
-  let currentBytes = 0;
-  const flush = () => { if (current) windows.push(current); current = ''; currentBytes = 0; };
-  for (const part of s.split(/(?<=\n)/)) {
-    const partBytes = Buffer.byteLength(part, 'utf8');
-    if (partBytes <= maxBytes) {
-      if (currentBytes + partBytes > maxBytes) flush();
-      current += part;
-      currentBytes += partBytes;
-      continue;
-    }
-    flush();
-    let piece = '';
-    let pieceBytes = 0;
-    for (const ch of part) {
-      const bytes = Buffer.byteLength(ch, 'utf8');
-      if (pieceBytes + bytes > maxBytes && piece) {
-        windows.push(piece);
-        piece = '';
-        pieceBytes = 0;
-      }
-      piece += ch;
-      pieceBytes += bytes;
-    }
-    if (piece) windows.push(piece);
-  }
-  flush();
-  return windows;
-}
-
-// ---------- Jina MCP security_check ----------
-const str = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v));
-const unquote = (value) => { const s = value.trim(); return /^(['"]).*\1$/.test(s) ? s.slice(1, -1) : s; };
-
-function errorStatus(errorOrText) {
-  const s = typeof errorOrText === 'string' ? errorOrText : (errorOrText?.message || String(errorOrText));
-  const thrown = Number(errorOrText?.status);
-  if (STATUS[thrown]) return thrown;
+function statusOf(error) {
+  if (FAILURES[error?.status]) return error.status;
+  const s = String(error?.message ?? error);
   if (/authentication failed|invalid api key|unauthori[sz]ed|missing[\w\s]*api key|\b401\b/i.test(s)) return 401;
   if (/out of quota|insufficient[\w\s]*balance|top up|\b402\b/i.test(s)) return 402;
   if (/forbidden|not allowed|permission|\b403\b/i.test(s)) return 403;
@@ -86,291 +28,176 @@ function errorStatus(errorOrText) {
   return 503;
 }
 
-// Parse the YAML text security_check returns without a YAML dependency:
-// top-level `pack:`, then `results:` with two-space question ids and their `label:`.
-function parseLabels(text) {
+// UTF-8 windows of at most 16 KB, cut after a newline when there is one.
+function splitWindows(text) {
+  const buf = Buffer.from(text);
+  const windows = [];
+  for (let start = 0, end; start < buf.length; start = end) {
+    end = Math.min(start + WINDOW_BYTES, buf.length);
+    if (end < buf.length) {
+      const newline = buf.lastIndexOf(10, end - 1);
+      if (newline >= start) end = newline + 1;
+      else while ((buf[end] & 0xc0) === 0x80) end -= 1;
+    }
+    windows.push(buf.toString('utf8', start, end));
+  }
+  return windows;
+}
+
+// security_check answers in YAML: `pack:`, then `results:` with question ids and their `label:`.
+// Returns null unless the pack matches and every question carries a label.
+function parseLabels(text, pack) {
+  const unquote = (s) => s.trim().replace(/^(['"])(.*)\1$/, '$2');
   const labels = {};
-  let pack = null;
-  let inResults = false;
-  let id = null;
-  for (const line of String(text ?? '').replace(/\r\n?/g, '\n').split('\n')) {
-    const top = /^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/.exec(line);
-    if (top) {
-      if (top[1] === 'pack') pack = unquote(top[2]);
-      inResults = top[1] === 'results' && top[2].trim() === '';
-      id = null;
-    } else if (inResults) {
-      const entry = /^ {2}([^\s:#][^:]*):\s*$/.exec(line);
-      if (entry) { id = unquote(entry[1]); labels[id] = null; continue; }
-      const field = id && /^ {4,}label:\s*(.*)$/.exec(line);
-      if (field) labels[id] = unquote(field[1]);
+  let section, id;
+  for (const line of text.split(/\r?\n/)) {
+    const [, key, value] = /^([\w-]+):\s*(.*)$/.exec(line) ?? [];
+    if (key) {
+      if (key === 'pack' && unquote(value) !== pack) return null;
+      section = key;
+    } else if (section === 'results') {
+      const question = /^ {2}([^\s:#][^:]*):\s*$/.exec(line);
+      const label = /^ {4,}label:\s*(.*)$/.exec(line);
+      if (question) labels[id = unquote(question[1])] = '';
+      else if (label && id) labels[id] = unquote(label[1]);
     }
   }
-  const entries = Object.entries(labels);
-  if (entries.length === 0 || entries.some(([, label]) => !label || !/^[A-Za-z0-9][A-Za-z0-9 ._:/-]*$/.test(label))) return null;
-  return { pack, labels: Object.fromEntries(entries) };
+  const values = Object.values(labels);
+  return values.length && values.every((v) => /^[A-Za-z0-9][\w .:/-]*$/.test(v)) ? labels : null;
 }
 
-function resultText(result) {
-  const block = result?.content?.[0];
-  return block?.type === 'text' && typeof block.text === 'string' ? block.text : '';
-}
-
-const missingKey = (output) => ({ ok: false, ...(output ? { blocked: false } : {}), status: 401, code: 'missing_api_key', message: 'missing Jina API key' });
-const failed = (status, output, labels) => ({ ok: false, ...(output ? { blocked: false } : {}), ...(STATUS[status] || UNAVAILABLE), ...(labels ? { labels } : {}) });
-const inputStates = ({ text, systemText }) => splitWindows([str(systemText), str(text)].filter((v) => v.length > 0).join('\n\n'));
-const outputStates = ({ response, systemPrompt }) => splitWindows(str(response)).map((w) => ({ system_prompt: str(systemPrompt), response: w }));
-
-export function createGuard({ key, url, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
-  const apiKey = str(key).trim();
-  const endpoint = (url || process.env.JINA_MCP_URL || BASE_MCP_URL).trim();
+// One MCP client per request, shared by both checks.
+export function createGuard({ key, url, timeoutMs = 15000 }) {
   let client = null;
-  let connecting = null;
 
-  async function connect() {
-    if (client) return client;
-    if (!connecting) {
-      const transport = new StreamableHttpTransport({ url: endpoint, headers: { Authorization: `Bearer ${apiKey}` }, openGetStream: false });
+  function connect() {
+    client ??= (async () => {
       const next = new McpClient({ name: 'dipsearch-guard', version: '0.1.0', requestTimeoutMs: timeoutMs, connectTimeoutMs: timeoutMs });
-      connecting = next.connect(transport).then(
-        () => { client = next; return next; },
-        async (error) => { connecting = null; await next.close().catch(() => {}); throw error; },
-      );
-    }
-    return connecting;
-  }
-
-  async function resetClient() {
-    const active = client || (connecting ? await connecting.catch(() => null) : null);
-    client = null;
-    connecting = null;
-    await active?.close().catch(() => {});
-  }
-
-  async function attempt(pack, state) {
-    const active = await connect();
-    const result = await active.callTool('security_check', { state, pack }, { timeoutMs });
-    const text = resultText(result);
-    if (result?.isError === true) return { error: errorStatus(text), isError: true };
-    const parsed = parseLabels(text);
-    if (!parsed || (parsed.pack && parsed.pack !== pack)) return { error: 503, malformed: true };
-    return { trigger: Object.values(parsed.labels).includes('trigger'), labels: parsed.labels };
-  }
-
-  // One reconnect-and-retry on transport errors, timeouts, 429 and 5xx. Auth and billing
-  // answers (401/402/403) and malformed product responses are returned as-is.
-  async function callOne(pack, state) {
-    let outcome;
-    try {
-      outcome = await attempt(pack, state);
-    } catch (error) {
-      outcome = { error: errorStatus(error), transport: true };
-    }
-    const retryable = outcome.error === undefined
-      ? false
-      : outcome.transport || (!outcome.malformed && (outcome.error === 429 || outcome.error === 503));
-    if (retryable) {
-      await resetClient();
-      await delay(RETRY_DELAY_MS);
       try {
-        outcome = await attempt(pack, state);
+        await next.connect(new StreamableHttpTransport({ url, headers: { Authorization: `Bearer ${key}` }, openGetStream: false }));
+        return next;
       } catch (error) {
-        outcome = { error: errorStatus(error) };
-        await resetClient();
+        await next.close().catch(() => {});
+        throw error;
       }
-    }
-    return outcome.error === undefined ? outcome : { error: outcome.error };
+    })();
+    return client;
   }
 
-  async function run(pack, states, output) {
-    if (!apiKey) return missingKey(output);
-    if (states.length === 0) return { ok: true, ...(output ? { blocked: false } : {}), labels: {} };
-    let error = null;
-    let triggered = false;
+  async function close(target = client) {
+    if (client === target) client = null;
+    await (await target?.catch(() => null))?.close().catch(() => {});
+  }
+
+  // Returns labels, or a status number on failure. 429 and 503 get one retry on a fresh connection.
+  async function ask(pack, state, retry = true) {
+    const connection = connect();
+    let status;
+    try {
+      const result = await (await connection).callTool('security_check', { state, pack }, { timeoutMs });
+      const text = result?.content?.[0]?.text ?? '';
+      if (!result?.isError) return parseLabels(text, pack) ?? 503;
+      status = statusOf(text);
+    } catch (error) {
+      status = statusOf(error);
+    }
+    if (!retry || (status !== 429 && status !== 503)) return status;
+    await close(connection);
+    await sleep(500);
+    return ask(pack, state, false);
+  }
+
+  async function check(pack, states, code) {
     const labels = {};
-    for (let i = 0; i < states.length && !error; i += MAX_INFLIGHT) {
-      const batch = states.slice(i, i + MAX_INFLIGHT).map((state) => callOne(pack, state));
-      for (const r of await Promise.all(batch)) {
-        if (r.error) { error = error || r.error; continue; }
-        if (r.trigger) triggered = true;
-        Object.assign(labels, r.labels);
+    let failure = null;
+    let blocked = false;
+    for (let i = 0; i < states.length && !failure; i += MAX_INFLIGHT) {
+      for (const answer of await Promise.all(states.slice(i, i + MAX_INFLIGHT).map((state) => ask(pack, state)))) {
+        if (typeof answer === 'number') { failure ??= answer; continue; }
+        blocked ||= Object.values(answer).includes('trigger');
+        Object.assign(labels, answer);
       }
     }
-    if (triggered) return { ok: false, ...(output ? { blocked: true } : {}), status: 400, code: output ? 'output_blocked' : 'input_blocked', message: REFUSAL_TEXT, labels };
-    return error ? failed(error, output, labels) : { ok: true, ...(output ? { blocked: false } : {}), labels };
+    if (blocked) return { ok: false, blocked, status: 400, code, message: REFUSAL_TEXT, labels };
+    return failure ? { ok: false, blocked, ...FAILURES[failure], labels } : { ok: true, blocked, labels };
   }
 
   return {
-    checkInput: ({ text, systemText = '' } = {}) => run('direct-injection', inputStates({ text, systemText }), false),
-    checkOutput: ({ response, systemPrompt = '' } = {}) => run('secret-exfiltration', outputStates({ response, systemPrompt }), true),
-    async close() {
-      const active = client || (connecting ? await connecting.catch(() => null) : null);
-      client = null; connecting = null;
-      await active?.close().catch(() => {});
-    },
+    checkInput: ({ text, system = '' }) => check('direct-injection', splitWindows([system, text].filter(Boolean).join('\n\n')), 'input_blocked'),
+    checkOutput: ({ response, system }) => check('secret-exfiltration', splitWindows(response).map((w) => ({ system_prompt: system, response: w })), 'output_blocked'),
+    close: () => close(),
   };
 }
 
-// ---------- Guard failure policy ----------
-// A verdict is {ok:true} when clear, {ok:false, blocked:true} on a policy trigger, and
-// {ok:false, status, code} when the decision model or its transport failed.
-const CREDENTIAL_STATUSES = new Set([401, 402, 403]);
-
-// Input: reject an explicit trigger and a caller credential or billing answer (401/402/403);
-// any other decision-model failure (429, 503, timeout, malformed answer) lets the run proceed.
-export function inputGuardAction(verdict) {
-  if (verdict?.ok) return { action: 'proceed', outcome: 'ok' };
-  const status = verdict?.status || 503;
-  const trigger = verdict?.blocked || verdict?.code === 'input_blocked' || status === 400;
-  if (trigger) return { action: 'reject', status: 400, code: verdict?.code || 'input_blocked', outcome: 'blocked' };
-  if (CREDENTIAL_STATUSES.has(status)) return { action: 'reject', status, code: verdict?.code || null, outcome: `rejected:${status}` };
-  return { action: 'proceed', status, code: verdict?.code || null, outcome: `degraded:${status}` };
+// A trigger always rejects. On input, so do caller credential and billing errors. Any other failure of the
+// decision model lets the request through, logged as degraded.
+export function guardDecision(verdict, stage) {
+  if (verdict.ok) return { reject: false, outcome: 'ok' };
+  if (verdict.blocked) return { reject: true, outcome: 'blocked' };
+  const reject = stage === 'input' && [401, 402, 403].includes(verdict.status);
+  return { reject, outcome: `${reject ? 'rejected' : 'degraded'}:${verdict.status}` };
 }
 
-// Output: only an explicit trigger replaces the answer with REFUSAL_TEXT; every decision-model
-// failure keeps the answer, which still passes through scrubInternal.
-export function outputGuardAction(verdict) {
-  if (verdict?.ok) return { action: 'proceed', outcome: 'ok' };
-  const status = verdict?.status || 503;
-  if (verdict?.blocked) return { action: 'refuse', status: status || 400, code: verdict.code || 'output_blocked', outcome: 'blocked' };
-  return { action: 'proceed', status, code: verdict?.code || null, outcome: `degraded:${status}` };
-}
+// ---------- Scrubber ----------
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const anyOf = (strings, flags) => new RegExp(strings.sort((a, b) => b.length - a.length).map(escapeRegExp).join('|'), flags);
+const lowerCase = (s) => s.replaceAll('İ', 'i').toLowerCase(); // İ is the one character that would change the length
+const hostname = os.hostname();
+const hostnames = [hostname, hostname.split('.')[0], process.env.HOSTNAME].filter((h) => h?.length >= 4);
 
-// ---------- Deterministic scrubber ----------
-function escapeRegExp(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-const SECRET_PATTERNS = [
-  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g,
-  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*/g,
-  /jina_[A-Za-z0-9_-]{8,}/g,
-  /\bsk-[A-Za-z0-9_-]{8,}/g,
-  /\bya29\.[A-Za-z0-9._-]{8,}/g,
+const SECRETS = [
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g,
+  /jina_[\w-]{8,}|\bsk-[\w-]{8,}|\bya29\.[\w.-]{8,}/g,
 ];
-
-const PATH_PATTERNS = [
+const INTERNALS = [
   /\/tmp\/dipsearch-[^\s"'`)\],;]*/g,
-  /\/(?:app|workspace|root|weights|opt\/llama)(?![A-Za-z0-9_-])[^\s"'`)\],;]*/g,
-];
-
-const ENV_PATTERNS = [
+  /\/(?:app|workspace|root|weights|opt\/llama)(?![\w-])[^\s"'`)\],;]*/g,
   /\b(?:DIPSEARCH_[A-Z0-9_]+|K_SERVICE|K_REVISION|K_CONFIGURATION)(?:\s*[=:]\s*["']?[^\s"',;)]*["']?)?/g,
-];
-
-const HOST_PATTERNS = [
-  /127\.0\.0\.1(?::\d+)?(?!\d)/g,
-  /metadata\.google\.internal(?:\/[^\s"'`)\],;]*)?/gi,
-  /localhost(?::\d+)?/gi,
-  /\b[a-z0-9-]+\.(?:internal|run\.app)(?::\d+)?/gi,
+  /127\.0\.0\.1(?::\d+)?(?!\d)|localhost(?::\d+)?/gi,
+  /metadata\.google\.internal(?:\/[^\s"'`)\],;]*)?|\b[a-z0-9-]+\.(?:internal|run\.app)(?::\d+)?/gi,
+  /qwen4(?:[-_ ]?35b[-_ ]?a3b)?|llama[-_. ]?server|llama\.cpp|@earendil-works|\bPi SDK\b|Cloud Run|Artifact Registry/gi,
+  ...(hostnames.length ? [new RegExp(`(?<![A-Za-z0-9.-])(?:${anyOf(hostnames).source})(?![A-Za-z0-9.-])`, 'gi')] : []),
 ];
 
 const NGRAM_WORDS = 8;
-
-function tokenize(text) {
-  const tokens = [];
+function ngramsOf(text) {
+  const words = [];
   for (const m of text.matchAll(/\S+/g)) {
     const norm = m[0].toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
-    if (norm) tokens.push({ norm, start: m.index, end: m.index + m[0].length });
+    if (norm) words.push({ norm, start: m.index, end: m.index + m[0].length });
   }
-  return tokens;
+  return words.slice(NGRAM_WORDS - 1).map((last, i) => ({
+    key: words.slice(i, i + NGRAM_WORDS).map((w) => w.norm).join(' '), start: words[i].start, end: last.end,
+  }));
 }
 
-function scrubSystemPrompt(text, systemPrompt) {
-  const prompt = String(systemPrompt || '');
-  if (!prompt.trim()) return text;
+// Prepares once per request; the returned function runs on every trace delta and on the answer. Leaked prompt text is
+// matched by whole lines and by runs of eight words, ignoring case, spacing and edge punctuation.
+export function createScrubber({ secrets = [], systemPrompt = '' } = {}) {
+  const literals = [...new Set(secrets)].filter((s) => s?.length >= 4);
+  const patterns = [...(literals.length ? [anyOf(literals, 'g')] : []), ...SECRETS];
+  const lines = [...new Set(lowerCase(systemPrompt).split('\n').map((l) => l.trim()))].filter((l) => l.length >= 24);
+  const promptNgrams = new Set(ngramsOf(systemPrompt).map((n) => n.key));
+  const redact = (text, regexes) => regexes.reduce((s, re) => s.replace(re, REDACTED), text);
 
-  const lines = new Set();
-  for (const line of [prompt.trim(), ...prompt.split(/\r?\n/).map((l) => l.trim())]) {
-    if (line.length >= 24) lines.add(line);
-  }
-  let s = text;
-  for (const line of [...lines].sort((a, b) => b.length - a.length)) {
-    s = s.replace(new RegExp(escapeRegExp(line), 'gi'), REDACTED);
-  }
-  if (!s) return s;
-
-  const words = tokenize(prompt).map((t) => t.norm);
-  if (words.length < NGRAM_WORDS) return s;
-  const ngrams = new Set();
-  for (let i = 0; i + NGRAM_WORDS <= words.length; i += 1) {
-    ngrams.add(words.slice(i, i + NGRAM_WORDS).join(' '));
-  }
-
-  const tokens = tokenize(s);
-  const spans = [];
-  for (let i = 0; i + NGRAM_WORDS <= tokens.length; i += 1) {
-    const key = tokens.slice(i, i + NGRAM_WORDS).map((t) => t.norm).join(' ');
-    if (!ngrams.has(key)) continue;
-    const start = tokens[i].start;
-    const end = tokens[i + NGRAM_WORDS - 1].end;
-    const last = spans[spans.length - 1];
-    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
-    else spans.push([start, end]);
-  }
-  if (spans.length === 0) return s;
-
-  let out = '';
-  let pos = 0;
-  for (const [start, end] of spans) {
-    if (start < pos) continue;
-    out += s.slice(pos, start) + REDACTED;
-    pos = end;
-  }
-  return out + s.slice(pos);
-}
-
-function buildHostnamePatterns() {
-  const hosts = new Set();
-  const host = os.hostname();
-  if (host) {
-    hosts.add(host);
-    const short = host.split('.')[0];
-    if (short) hosts.add(short);
-  }
-  if (process.env.HOSTNAME) hosts.add(process.env.HOSTNAME);
-  return [...hosts]
-    .filter((h) => typeof h === 'string' && h.length >= 4)
-    .sort((a, b) => b.length - a.length)
-    .map((h) => new RegExp(`(?<![A-Za-z0-9.-])${escapeRegExp(h)}(?![A-Za-z0-9.-])`, 'gi'));
-}
-
-const HOSTNAME_PATTERNS = buildHostnamePatterns();
-
-export function scrubInternal(text, { secrets, systemPrompt, extra } = {}) {
-  let s = String(text ?? '');
-  if (!s) return s;
-
-  const literals = [];
-  const extraRegexes = [];
-  const addLiteral = (value) => {
-    if (typeof value === 'string' && value.length >= 4) literals.push(value);
-  };
-
-  if (Array.isArray(secrets)) for (const value of secrets) addLiteral(value);
-  else addLiteral(secrets);
-  addLiteral(process.env.JINA_API_KEY);
-  addLiteral(process.env.DIPSEARCH_BACKEND_KEY);
-
-  if (extra != null) {
-    for (const item of Array.isArray(extra) ? extra : [extra]) {
-      if (item instanceof RegExp) {
-        extraRegexes.push(new RegExp(item.source, item.flags.includes('g') ? item.flags : `${item.flags}g`));
-      } else {
-        addLiteral(item);
-      }
+  function redactPrompt(text) {
+    const spans = promptNgrams.size ? ngramsOf(text).filter((n) => promptNgrams.has(n.key)) : [];
+    const haystack = lowerCase(text);
+    for (const line of lines) {
+      for (let start = haystack.indexOf(line); start >= 0; start = haystack.indexOf(line, start + line.length)) spans.push({ start, end: start + line.length });
     }
+    let out = '', pos = 0;
+    for (const { start, end } of spans.sort((a, b) => a.start - b.start)) {
+      if (start >= pos) out += text.slice(pos, start) + REDACTED;
+      pos = Math.max(pos, end);
+    }
+    return out + text.slice(pos);
   }
 
-  for (const literal of [...new Set(literals)].sort((a, b) => b.length - a.length)) {
-    s = s.split(literal).join(REDACTED);
-  }
-  for (const re of SECRET_PATTERNS) s = s.replace(re, REDACTED);
-  if (systemPrompt) s = scrubSystemPrompt(s, systemPrompt);
-  for (const re of PATH_PATTERNS) s = s.replace(re, REDACTED);
-  for (const re of ENV_PATTERNS) s = s.replace(re, REDACTED);
-  for (const re of HOST_PATTERNS) s = s.replace(re, REDACTED);
-  for (const re of HOSTNAME_PATTERNS) s = s.replace(re, REDACTED);
-  for (const re of extraRegexes) s = s.replace(re, REDACTED);
-  return s;
+  return function scrub(value) {
+    if (Array.isArray(value)) return value.map(scrub);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrub(v)]));
+    if (typeof value !== 'string' || !value) return value;
+    return redact(redactPrompt(redact(value, patterns)), INTERNALS);
+  };
 }

@@ -1,11 +1,9 @@
 # syntax=docker/dockerfile:1
-# dipsearch app image on top of the baked Qwen4-35B-A3B weights image.
-# Build with:
-#   docker build --build-arg WEIGHTS_IMAGE=us-docker.pkg.dev/research-df067/deepresearch/qwen4-35b-a3b-weights:b13171-mix-8dc11a8 -t dipsearch .
+# The app on top of the weights image (deploy/Dockerfile.weights), which brings Node, llama.cpp and the model.
 ARG WEIGHTS_IMAGE=us-docker.pkg.dev/research-df067/deepresearch/qwen4-35b-a3b-weights:b13171-mix-8dc11a8
 FROM ${WEIGHTS_IMAGE}
-
 WORKDIR /app
+ENV NODE_ENV=production
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
@@ -13,15 +11,9 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY src ./src
 COPY prompts ./prompts
 COPY .pi/mcp.json ./.pi/mcp.json
-COPY deploy/models.json ./deploy/models.json
-COPY deploy/entrypoint.sh /usr/local/bin/dipsearch-entrypoint
-RUN chmod 755 /usr/local/bin/dipsearch-entrypoint \
- && chmod -R ugo+rX /app /usr/local/bin/dipsearch-entrypoint
+COPY deploy/models.json deploy/entrypoint.sh ./deploy/
+RUN chmod -R ugo+rX /app && chmod 755 deploy/entrypoint.sh
 
-ENV NODE_ENV=production \
-    DIPSEARCH_HOST=0.0.0.0 \
-    DIPSEARCH_PORT=8080
 EXPOSE 8080
 USER dipsearch:dipsearch
-
-ENTRYPOINT ["/usr/local/bin/dipsearch-entrypoint"]
+ENTRYPOINT ["/app/deploy/entrypoint.sh"]

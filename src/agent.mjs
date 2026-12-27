@@ -1,335 +1,175 @@
-// One Pi SDK session per request. Pi runs the research loop, its native MCP extension calls Jina,
-// and its built-in read/bash/edit/write tools use a throwaway cwd per request. No keys live in env
-// for bash: the backend key is bound in ModelRuntime and the Jina key in the MCP config closure.
+// One Pi session per request: Pi runs the research loop and its MCP extension calls Jina. Keys never reach the
+// environment of local tools: the backend key lives in ModelRuntime, the Jina key in the MCP config.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  createAgentSession,
-  createBashToolDefinition,
-  createMcpExtension,
-  DefaultResourceLoader,
-  ModelRuntime,
-  SessionManager,
-  SettingsManager,
+  createAgentSession, createBashToolDefinition, createMcpExtension, DefaultResourceLoader, ModelRuntime, SessionManager, SettingsManager,
 } from '@earendil-works/pi-coding-agent';
-import { REPO_ROOT } from './config.mjs';
-import {
-  capToolResultContent,
-  computeContextBudgets,
-  computeDeadlines,
-  estimateToolsTokens,
-  fitMessagesToBudget,
-} from './context.mjs';
+import { readRepoFile } from './config.mjs';
+import { capContent, computeContextBudgets, estimateToolsTokens, fitMessagesToBudget, wrapUpAfter } from './context.mjs';
 
-const MCP_TEMPLATE = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.pi', 'mcp.json'), 'utf8'));
-const DEFAULT_REQUEST_TIMEOUT_MS = 510000;
-const WRAP_UP_REASON =
-  'Research budget reached. Stop calling tools and write the final answer now from the sources already gathered, citing exact URLs.';
-const IMAGE_RESIZE = { maxWidth: 1280, maxHeight: 1280, maxBytes: 1500000, jpegQuality: 80 };
-const stripToolPrefix = (name) => String(name || '').replace(/^mcp__jina__/, '');
-
-function publicToolArgs(name, args) {
-  if (!args || typeof args !== 'object') return {};
-  if (/^(search_web|search_arxiv|search_ssrn|search_jina_blog|search_images)$/.test(name)) {
-    return Object.fromEntries(['query', 'q', 'num', 'tbs'].filter((k) => args[k] != null).map((k) => [k, args[k]]));
-  }
-  if (/^(read_url|capture_screenshot_url|extract_pdf|guess_datetime_url)$/.test(name) && args.url) return { url: args.url };
-  return {};
-}
-
-function excludeDeepResearch(rawUrl) {
-  try {
-    const parsed = new URL(rawUrl);
-    const existing = parsed.searchParams.getAll('exclude_tools').flatMap((v) => v.split(/[\s,]+/)).filter(Boolean);
-    if (!existing.includes('deep_research')) existing.push('deep_research');
-    parsed.searchParams.delete('exclude_tools');
-    parsed.searchParams.set('exclude_tools', existing.join(','));
-    return parsed.toString();
-  } catch {
-    const sep = rawUrl.includes('?') ? '&' : '?';
-    return /[?&]exclude_tools=/.test(rawUrl) ? rawUrl : `${rawUrl}${sep}exclude_tools=deep_research`;
-  }
-}
-
+const JINA_MCP = JSON.parse(readRepoFile('.pi/mcp.json')).mcpServers.jina;
 const VISUAL_TOOLS = ['search_images', 'capture_screenshot_url', 'extract_pdf'];
-const ALWAYS_HIDDEN_TOOLS = ['deep_research', 'sort_by_relevance', 'deduplicate_strings', 'guess_datetime_url'];
+const SHOWN_ARGS = ['query', 'q', 'num', 'tbs', 'url'];
+const WRAP_UP = 'Research budget reached. Stop calling tools and write the final answer now from the sources already gathered, citing exact URLs.';
 
-export function mcpConfigFor({ jinaKey, vision, hasImages = false, url }) {
-  const base = MCP_TEMPLATE.mcpServers?.jina || {};
-  const toolExposure = { ...(base.toolExposure || {}) };
-  for (const name of ALWAYS_HIDDEN_TOOLS) toolExposure[name] = 'hidden';
-  const visualExposure = vision && hasImages ? 'direct' : 'hidden';
-  for (const name of VISUAL_TOOLS) toolExposure[name] = visualExposure;
-  const config = {
-    ...base,
-    url: excludeDeepResearch(url || base.url),
-    headers: { ...(base.headers || {}), Authorization: `Bearer ${jinaKey}` },
-    toolExposure,
-  };
+// Whatever URL is configured, deep_research stays excluded so dipsearch never calls itself.
+export function mcpConfigFor({ jinaKey, url = JINA_MCP.url, showImageTools = false }) {
+  const endpoint = new URL(url);
+  const excluded = endpoint.searchParams.getAll('exclude_tools').flatMap((v) => v.split(/[\s,]+/)).filter(Boolean);
+  endpoint.searchParams.set('exclude_tools', [...new Set([...excluded, 'deep_research'])].join(','));
+  const toolExposure = { ...JINA_MCP.toolExposure };
+  if (showImageTools) for (const name of VISUAL_TOOLS) toolExposure[name] = 'direct';
+  const config = { ...JINA_MCP, url: endpoint.href, headers: { Authorization: `Bearer ${jinaKey}` }, toolExposure };
   return { servers: [{ name: 'jina', source: '.pi/mcp.json', config }], autoEnableCodemode: false, errors: [] };
 }
 
-export function composeSystemPrompt(systemPromptText, callerSystemText = null) {
-  const caller = callerSystemText ? String(callerSystemText).trim() : '';
-  return [String(systemPromptText || '').trim(), caller, `Current UTC date: ${new Date().toISOString().slice(0, 10)}`]
-    .filter(Boolean).join('\n\n');
-}
-
-function scrubEnv(ctx) {
-  const env = { ...ctx.env };
-  for (const key of Object.keys(env)) if (/^(JINA_|DIPSEARCH_)/.test(key)) delete env[key];
-  return { ...ctx, env };
-}
+const withoutSecrets = (ctx) => ({ ...ctx, env: Object.fromEntries(Object.entries(ctx.env).filter(([k]) => !/^(JINA|DIPSEARCH)_/.test(k))) });
 
 export async function createAgent(config) {
-  const runtime = await ModelRuntime.create({
-    authPath: path.join(os.tmpdir(), 'dipsearch-empty-auth.json'),
-    modelsPath: null,
-    allowModelNetwork: false,
-    refreshOnCreate: false,
+  const { contextWindow, maxTokens, localTools, vision } = config;
+  const modelRuntime = await ModelRuntime.create({
+    authPath: path.join(os.tmpdir(), 'dipsearch-empty-auth.json'), modelsPath: null, allowModelNetwork: false, refreshOnCreate: false,
   });
-  const baseBudgets = computeContextBudgets({
-    contextWindow: config.contextWindow,
-    maxTokens: config.maxTokens,
-  });
-  runtime.registerProvider('dipsearch', {
-    name: 'dipsearch',
-    api: 'openai-completions',
-    baseUrl: config.baseUrl,
-    apiKey: config.apiKey,
-    authHeader: true,
+  modelRuntime.registerProvider('dipsearch', {
+    name: 'dipsearch', api: 'openai-completions', baseUrl: config.baseUrl, authHeader: true,
+    apiKey: config.apiKey || 'none', // Pi refuses to call a backend without one, even if the backend needs none
     models: [{
-      type: 'chat', id: config.modelName, name: config.label, reasoning: true,
-      input: config.vision ? ['text', 'image'] : ['text'],
+      type: 'chat', id: config.modelId, name: config.label, reasoning: true, contextWindow,
+      maxTokens: computeContextBudgets({ contextWindow, maxTokens }).maxOutputTokens,
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-      contextWindow: config.contextWindow, maxTokens: baseBudgets.effectiveMaxTokens,
-      // The qwen chat template reasons by default; pass enable_thinking from Pi's thinking
-      // level so `off` spends the whole output budget on the answer instead of reasoning.
+      input: vision ? ['text', 'image'] : ['text'],
+      ...(vision && { inputLimits: { images: { resize: { maxWidth: 1280, maxHeight: 1280, maxBytes: 1500000, jpegQuality: 80 } } } }),
+      // Qwen's template reasons unless told not to; `off` must spend the output budget on the answer.
       compat: {
-        supportsDeveloperRole: false,
-        supportsReasoningEffort: false,
-        thinkingFormat: 'chat-template',
+        supportsDeveloperRole: false, supportsReasoningEffort: false, thinkingFormat: 'chat-template',
         chatTemplateKwargs: { enable_thinking: { $var: 'thinking.enabled' } },
       },
-      ...(config.vision ? { inputLimits: { images: { resize: IMAGE_RESIZE } } } : {}),
     }],
   });
-  const model = runtime.getModel('dipsearch', config.modelName);
-  if (!model) throw new Error(`model ${config.modelName} was not registered`);
+  const model = modelRuntime.getModel('dipsearch', config.modelId);
 
-  function run({
-    jinaKey, promptText, images, systemPromptText, callerSystemText, jinaMcpUrl, onTrace,
-    timeoutMs = config.requestTimeoutMs || DEFAULT_REQUEST_TIMEOUT_MS,
-    maxTurns = config.maxTurns || 16,
-  }) {
+  // Resolves with the answer, or with whatever was written when time ran out. Rejects with 504 if that is nothing.
+  return async function research({ jinaKey, systemPrompt, promptText, images, onTrace, timeoutMs, signal }) {
     const startedAt = Date.now();
-    const { hardTimeoutMs, wrapUpMs } = computeDeadlines(timeoutMs, config.requestTimeoutMs || DEFAULT_REQUEST_TIMEOUT_MS);
-    const reqDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dipsearch-'));
-    const state = {
-      trace: '', traceEvents: [], finalText: '', stopReason: null, error: null,
-      toolCalls: 0, turns: 0, mcpToolMs: 0, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-      aborted: false, finished: false, pendingTool: new Map(),
-      toolCounts: {}, wrapUpTriggered: false, terminatedByBudget: false, synthesisRetry: false,
+    const wrapUpMs = wrapUpAfter(timeoutMs);
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'dipsearch-'));
+    const spilled = [];
+    const run = {
+      finalText: '', trace: '', traceEvents: [], stopReason: null, turns: 0, toolCalls: 0, toolCounts: {}, mcpToolMs: 0,
+      wrapUpTriggered: false, terminatedByBudget: false, synthesisRetry: false, aborted: false,
     };
-    let session = null;
-    let unsubscribe = null;
-    let timeoutTimer = null;
-    let timedOut = false;
-    let wrapUpTurn = null;
+    let session, error, wrapUpTurn, timedOut = false;
 
-    const promise = (async () => {
-      try {
-        const settingsManager = SettingsManager.inMemory({
-          defaultTools: config.localTools ? ['read', 'bash', 'edit', 'write'] : [],
-          // Pi's background compaction calls the model outside the context hook and can send
-          // a prompt larger than the slot window; fitMessagesToBudget compacts instead.
-          compaction: { enabled: false },
-          images: { autoResize: true },
-        });
-        const mcpConfig = mcpConfigFor({ jinaKey, vision: config.vision, hasImages: Boolean(images && images.length), url: jinaMcpUrl });
-        const fullPrompt = composeSystemPrompt(systemPromptText, callerSystemText);
-        const resolveBudgets = (pi) => {
-          const activeNames = new Set(pi.getActiveTools?.() || []);
-          const activeTools = (pi.getAllTools?.() || []).filter((t) => activeNames.has(t.name));
-          return computeContextBudgets({
-            contextWindow: config.contextWindow,
-            maxTokens: config.maxTokens,
-            systemPromptText: fullPrompt,
-            toolCount: activeTools.length || 12,
-            toolsTokens: activeTools.length > 0 ? estimateToolsTokens(activeTools) : null,
-          });
-        };
-        const loader = new DefaultResourceLoader({
-          cwd: reqDir, agentDir: reqDir, settingsManager,
-          extensionFactories: [
-            (pi) => {
-              pi.on('before_agent_start', () => ({ systemPrompt: fullPrompt }));
-              pi.on('tool_call', () => {
-                const elapsed = Date.now() - startedAt;
-                const overTime = elapsed >= wrapUpMs;
-                const overTurns = maxTurns > 0 && state.turns >= maxTurns;
-                if (!overTime && !overTurns) return undefined;
-                if (wrapUpTurn === null) wrapUpTurn = state.turns;
-                state.wrapUpTriggered = true;
-                // Drop every tool from the next request so the model answers from what it has.
-                try { pi.setActiveTools?.([]); } catch {}
-                if (state.turns >= wrapUpTurn + 2) {
-                  state.terminatedByBudget = true;
-                  return {
-                    block: true,
-                    reason: 'Research budget exhausted. Stopping tool execution.',
-                    terminate: true,
-                  };
-                }
-                return { block: true, reason: WRAP_UP_REASON };
-              });
-              pi.on('tool_result', (event) => {
-                const { maxToolResultBytes } = resolveBudgets(pi);
-                const { content, truncated } = capToolResultContent(event.content, maxToolResultBytes);
-                return truncated ? { content } : undefined;
-              });
-              pi.on('context', (event) => {
-                const { messageBudget } = resolveBudgets(pi);
-                const fitted = fitMessagesToBudget(event.messages, messageBudget);
-                return fitted ? { messages: fitted } : undefined;
-              });
-            },
-            createMcpExtension({ loadConfig: () => mcpConfig, logPath: path.join(reqDir, 'mcp.log') }),
-          ],
-          noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true,
-        });
-        await loader.reload();
-        const built = await createAgentSession({
-          cwd: reqDir, agentDir: reqDir, model, thinkingLevel: config.thinkingLevel || 'off',
-          modelRuntime: runtime, resourceLoader: loader, settingsManager,
-          sessionManager: SessionManager.inMemory(reqDir),
-          ...(config.localTools
-            ? { customTools: [createBashToolDefinition(reqDir, { exposeSessionEnvironment: false, spawnHook: scrubEnv })] }
-            : { noTools: 'builtin', customTools: [] }),
-        });
-        session = built.session;
+    const stop = () => { run.aborted = true; session?.abort().catch(() => {}); };
+    const timer = setTimeout(() => { timedOut = true; stop(); }, timeoutMs);
+    signal.addEventListener('abort', stop);
 
-        const emitTrace = (text, structured) => {
-          if (text) {
-            state.trace += text;
-            onTrace?.(text, structured || null);
-          }
-          if (structured) state.traceEvents.push(structured);
-        };
+    const emit = (text, event) => {
+      run.trace += text;
+      if (event) run.traceEvents.push(event);
+      onTrace(text, event);
+    };
 
-        unsubscribe = session.subscribe((rec) => {
-          if (rec.type === 'message_update') {
-            const ev = rec.assistantMessageEvent;
-            if (ev?.type === 'thinking_delta' && ev.delta) emitTrace(ev.delta, null);
-            return;
-          }
-          if (rec.type === 'tool_execution_start') {
-            state.toolCalls += 1;
-            const name = stripToolPrefix(rec.toolName);
-            state.toolCounts[name] = (state.toolCounts[name] || 0) + 1;
-            const safeArgs = publicToolArgs(name, rec.args);
-            let argsStr = JSON.stringify(safeArgs);
-            if (argsStr.length > 300) argsStr = argsStr.slice(0, 300) + '…';
-            emitTrace(`\n→ ${name} ${argsStr}\n`, { type: 'tool_start', name, args: safeArgs });
-            state.pendingTool.set(rec.toolCallId, { name, startedAt: Date.now() });
-            return;
-          }
-          if (rec.type === 'tool_execution_end') {
-            const pending = state.pendingTool.get(rec.toolCallId);
-            const name = stripToolPrefix(rec.toolName) || pending?.name || 'tool';
-            const duration = Number.isFinite(rec.durationMs) ? rec.durationMs : Date.now() - (pending?.startedAt || Date.now());
-            state.pendingTool.delete(rec.toolCallId);
-            state.mcpToolMs += duration;
-            const r = rec.result;
-            const size = typeof r === 'string' ? r.length
-              : Array.isArray(r?.content) ? r.content.reduce((n, c) => n + String(c?.text ?? c ?? '').length, 0)
-                : r == null ? 0 : JSON.stringify(r).length;
-            const ok = !rec.isError;
-            emitTrace(`← ${duration}ms ${ok ? 'ok' : 'error'} ${size} chars\n`, {
-              type: 'tool_end', name, ok, durationMs: duration, chars: size,
-            });
-            return;
-          }
-          if (rec.type === 'message_end') {
-            const msg = rec.message;
-            if (msg?.role !== 'assistant') return;
-            state.turns += 1;
-            state.stopReason = msg.stopReason || null;
-            if (msg.stopReason === 'error' && msg.errorMessage) state.error = msg.errorMessage;
-          }
-        });
-
-        await session.bindExtensions({});
-        timeoutTimer = setTimeout(() => {
-          timedOut = true;
-          state.aborted = true;
-          session?.abort().catch(() => {});
-        }, hardTimeoutMs);
-        timeoutTimer.unref?.();
-
-        await session.prompt(promptText, images && images.length ? { images } : undefined);
-        state.finalText = session.getLastAssistantText() || '';
-        // A turn that ended with no answer text (e.g. the model spent its output budget on
-        // reasoning) gets one tool-less synthesis attempt while time remains.
-        if (!state.finalText && !state.aborted && !timedOut && hardTimeoutMs - (Date.now() - startedAt) > 8000) {
-          state.synthesisRetry = true;
-          try {
-            session.setActiveToolsByName([]);
-            await session.prompt(WRAP_UP_REASON);
-          } catch (e) {
-            state.error = state.error || (e?.message || String(e));
-          }
-          state.finalText = session.getLastAssistantText() || '';
-        }
-        if (timedOut && !state.finalText) {
-          throw Object.assign(new Error('research request timed out before completion'), { status: 504 });
-        }
-        if (state.error && !state.finalText && state.stopReason === 'error') throw new Error(state.error);
-        state.usage = session.getSessionStats().tokens;
-        state.finished = true;
-        return resultPayload();
-      } catch (e) {
-        if (timedOut) {
-          const partial = session?.getLastAssistantText?.() || state.finalText || '';
-          if (partial) {
-            state.finalText = partial;
-            state.usage = session?.getSessionStats?.().tokens || state.usage;
-            state.finished = true;
-            return resultPayload();
-          }
-          state.finished = true;
-          throw Object.assign(new Error('research request timed out before completion'), { status: 504 });
-        }
-        state.finished = true;
-        throw e instanceof Error ? e : new Error(String(e));
-      } finally {
-        if (timeoutTimer) clearTimeout(timeoutTimer);
-        unsubscribe?.();
-        try { await session?.extensionRunner?.emit({ type: 'session_shutdown', reason: 'quit' }); } catch {}
-        try { session?.dispose(); } catch {}
-        try { fs.rmSync(reqDir, { recursive: true, force: true }); } catch {}
-      }
-    })();
-
-    function resultPayload() {
-      return {
-        finalText: state.finalText, trace: state.trace, traceEvents: state.traceEvents,
-        stopReason: state.stopReason === 'length' ? 'length' : 'stop', aborted: state.aborted,
-        toolCalls: state.toolCalls, toolCounts: state.toolCounts, turns: state.turns, mcpToolMs: state.mcpToolMs,
-        wrapUpTriggered: state.wrapUpTriggered, terminatedByBudget: state.terminatedByBudget,
-        synthesisRetry: state.synthesisRetry, usage: state.usage, durationMs: Date.now() - startedAt,
+    const budgetExtension = (pi) => {
+      const budgets = () => {
+        const active = new Set(pi.getActiveTools());
+        return computeContextBudgets({ contextWindow, maxTokens, systemPrompt, toolsTokens: estimateToolsTokens(pi.getAllTools().filter((t) => active.has(t.name))) });
       };
+      pi.on('before_agent_start', () => ({ systemPrompt }));
+      pi.on('tool_call', () => {
+        if (Date.now() - startedAt < wrapUpMs && run.turns < config.maxTurns) return undefined;
+        run.wrapUpTriggered = true;
+        wrapUpTurn ??= run.turns;
+        pi.setActiveTools([]); // the next request offers no tools, so the model has to answer
+        return { block: true, reason: WRAP_UP };
+      });
+      pi.on('tool_result', (event) => {
+        let { content } = event;
+        // Pi saves results over 20 KB to the temp dir and points the model there, which only helps if it can read files.
+        if (event.details?.fullOutputPath) {
+          spilled.push(event.details.fullOutputPath);
+          if (!localTools) content = content.map((b) => (b.type === 'text' ? { ...b, text: b.text.replace(/\n\n\[Full output: [^\n]*\]$/, '') } : b));
+        }
+        content = capContent(content, budgets().maxToolResultBytes);
+        return content === event.content ? undefined : { content };
+      });
+      pi.on('context', ({ messages }) => {
+        const fitted = fitMessagesToBudget(messages, budgets().messageBudget);
+        return fitted ? { messages: fitted } : undefined;
+      });
+    };
+
+    const onEvent = (event) => {
+      const name = event.toolName?.replace(/^mcp__jina__/, '');
+      if (event.type === 'message_update' && event.assistantMessageEvent?.type === 'thinking_delta') {
+        emit(event.assistantMessageEvent.delta);
+      } else if (event.type === 'tool_execution_start') {
+        const args = Object.fromEntries(SHOWN_ARGS.filter((k) => event.args?.[k] != null).map((k) => [k, event.args[k]]));
+        const shown = JSON.stringify(args);
+        run.toolCalls += 1;
+        run.toolCounts[name] = (run.toolCounts[name] || 0) + 1;
+        emit(`\n→ ${name} ${shown.length > 300 ? `${shown.slice(0, 300)}…` : shown}\n`, { type: 'tool_start', name, args });
+      } else if (event.type === 'tool_execution_end') {
+        const { durationMs = 0, isError, result } = event;
+        const chars = (result?.content ?? []).reduce((n, c) => n + (c.text?.length ?? 0), 0);
+        run.mcpToolMs += durationMs;
+        emit(`← ${durationMs}ms ${isError ? 'error' : 'ok'} ${chars} chars\n`, { type: 'tool_end', name, ok: !isError, durationMs, chars });
+      } else if (event.type === 'message_end' && event.message?.role === 'assistant') {
+        run.turns += 1;
+        run.stopReason = event.message.stopReason;
+        if (!run.terminatedByBudget) error = event.message.errorMessage && new Error(event.message.errorMessage);
+        // Pi skips the tool_call hook for tools that are gone, so a model that keeps calling them is stopped here.
+        if (run.stopReason === 'toolUse' && run.turns >= wrapUpTurn + 2) {
+          run.terminatedByBudget = true;
+          error = new Error('model kept calling tools past the research budget');
+          session.abort().catch(() => {});
+        }
+      }
+    };
+
+    try {
+      const settingsManager = SettingsManager.inMemory({
+        defaultTools: localTools ? ['read', 'bash', 'edit', 'write'] : [],
+        compaction: { enabled: false }, // it would call the model outside the context hook; fitMessagesToBudget compacts instead
+        images: { autoResize: true },
+      });
+      const mcpConfig = mcpConfigFor({ jinaKey, url: config.jinaMcpUrl, showImageTools: vision && images.length > 0 });
+      const resourceLoader = new DefaultResourceLoader({
+        cwd, agentDir: cwd, settingsManager, noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true,
+        extensionFactories: [budgetExtension, createMcpExtension({ loadConfig: () => mcpConfig, logPath: path.join(cwd, 'mcp.log') })],
+      });
+      await resourceLoader.reload();
+      ({ session } = await createAgentSession({
+        cwd, agentDir: cwd, model, thinkingLevel: config.thinkingLevel, modelRuntime, resourceLoader, settingsManager,
+        sessionManager: SessionManager.inMemory(cwd),
+        ...(localTools ? { customTools: [createBashToolDefinition(cwd, { exposeSessionEnvironment: false, spawnHook: withoutSecrets })] } : { noTools: 'builtin' }),
+      }));
+      session.subscribe(onEvent);
+      await session.bindExtensions({});
+
+      const ask = async (text, options) => {
+        if (run.aborted) return;
+        await session.prompt(text, options).catch((e) => { error ??= e; });
+        run.finalText = session.getLastAssistantText() || '';
+      };
+      await ask(promptText, images.length ? { images } : undefined);
+      // A turn can end with no text, for example when reasoning used up the output budget. Ask once more, without tools.
+      if (!run.finalText && !run.terminatedByBudget && !run.aborted && timeoutMs - (Date.now() - startedAt) > 8000) {
+        run.synthesisRetry = true;
+        session.setActiveToolsByName([]);
+        await ask(WRAP_UP);
+      }
+      if (!run.finalText && timedOut) throw Object.assign(new Error('research request timed out before completion'), { status: 504 });
+      if (!run.finalText && error && !run.aborted) throw error;
+      return { ...run, usage: session.getSessionStats().tokens, durationMs: Date.now() - startedAt };
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+      await session?.extensionRunner?.emit({ type: 'session_shutdown', reason: 'quit' }).catch(() => {});
+      session?.dispose();
+      for (const file of [cwd, ...spilled]) fs.rmSync(file, { recursive: true, force: true });
     }
-
-    function abort() {
-      if (state.finished) return;
-      state.aborted = true;
-      session?.abort().catch(() => {});
-    }
-
-    return { promise, abort };
-  }
-
-  return { run };
+  };
 }

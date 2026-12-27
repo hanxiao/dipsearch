@@ -1,71 +1,45 @@
 #!/usr/bin/env bash
-# Manage the local dipsearch server on 127.0.0.1:8091 (no launchd, no extra process).
-# Usage: scripts/serve.sh start|stop|restart|status
+# Run the local server in the background: scripts/serve.sh start|stop|restart|status
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RUNTIME="$ROOT/runtime"
-PIDFILE="$RUNTIME/server.pid"
-LOGFILE="$RUNTIME/server.log"
-PORT="${DIPSEARCH_PORT:-8091}"
-mkdir -p "$RUNTIME"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+PIDFILE=runtime/server.pid
+LOG=runtime/server.log
+mkdir -p runtime
+# shellcheck disable=SC1091
+if [ -f .env ]; then set -a; source .env; set +a; fi
+URL="http://127.0.0.1:${DIPSEARCH_PORT:-8091}"
 
-running() {
-  [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null
-}
+running() { [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; }
+healthy() { curl -fsS --max-time 1 "$URL/health" >/dev/null 2>&1; }
 
 start() {
-  if running; then
-    echo "dipsearch already running (pid $(cat "$PIDFILE")) on 127.0.0.1:$PORT"
-    return 0
-  fi
-  if [ -f "$ROOT/.env" ]; then
-    set -a
-    # shellcheck disable=SC1091
-    source "$ROOT/.env"
-    set +a
-  fi
-  cd "$ROOT"
-  nohup node src/server.mjs >>"$LOGFILE" 2>&1 &
+  if running; then echo "already running (pid $(cat "$PIDFILE")) on $URL"; return; fi
+  nohup node src/server.mjs >>"$LOG" 2>&1 &
   echo $! >"$PIDFILE"
-  for _ in $(seq 1 40); do
-    if curl -fsS --max-time 1 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
-      echo "dipsearch listening on http://127.0.0.1:$PORT (pid $(cat "$PIDFILE"))"
-      return 0
-    fi
+  for _ in $(seq 40); do
+    if running && healthy; then echo "listening on $URL (pid $(cat "$PIDFILE"))"; return; fi
     sleep 0.25
   done
-  echo "dipsearch failed to start; see $LOGFILE" >&2
+  echo "failed to start; see $LOG" >&2
   exit 1
 }
 
 stop() {
   if running; then
-    kill "$(cat "$PIDFILE")" 2>/dev/null || true
-    for _ in $(seq 1 20); do
-      running || break
-      sleep 0.25
-    done
-    running && kill -9 "$(cat "$PIDFILE")" 2>/dev/null || true
-    echo "dipsearch stopped"
+    kill "$(cat "$PIDFILE")"
+    for _ in $(seq 20); do running || break; sleep 0.25; done
+    if running; then kill -9 "$(cat "$PIDFILE")"; fi
+    echo stopped
   else
-    echo "dipsearch not running"
+    echo "not running"
   fi
   rm -f "$PIDFILE"
-}
-
-status() {
-  if running; then
-    echo "dipsearch running (pid $(cat "$PIDFILE"))"
-    curl -fsS --max-time 2 "http://127.0.0.1:$PORT/health" && echo
-  else
-    echo "dipsearch not running"
-  fi
 }
 
 case "${1:-status}" in
   start) start ;;
   stop) stop ;;
   restart) stop; start ;;
-  status) status ;;
+  status) if running; then echo "running (pid $(cat "$PIDFILE")), $(healthy && echo healthy || echo unhealthy)"; else echo "not running"; fi ;;
   *) echo "usage: $0 start|stop|restart|status" >&2; exit 1 ;;
 esac

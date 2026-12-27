@@ -1,0 +1,10 @@
+# Builds either image; deploy/cloudrun.sh fills in the substitutions. The 33 GB weights layer needs the large disk.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, '--file=${_DOCKERFILE}', '--build-arg=${_BUILD_ARG}', '--tag=${_IMAGE}', .]
+images: ['${_IMAGE}']
+options:
+  machineType: E2_HIGHCPU_32
+  diskSizeGb: '500'
+  logging: CLOUD_LOGGING_ONLY
+timeout: 7200s

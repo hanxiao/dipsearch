@@ -6,13 +6,13 @@
   "type": "module",
   "description": "A minimum rewrite of 2025.2 node-deepresearch with the 2026.12 stack.",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.9"
   },
   "scripts": {
-    "start": "node src/server.mjs",
-    "bench": "node bench/frames.mjs",
-    "test:openai": "node test/sdk-openai.mjs",
-    "test:anthropic": "node test/sdk-anthropic.mjs"
+    "start": "node --env-file-if-exists=.env src/server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:sdk": "node test/sdk.mjs",
+    "bench": "node --env-file-if-exists=.env bench/frames.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.65.0",

@@ -1,42 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mcpConfigFor } from '../src/agent.mjs';
-import { loadConfig } from '../src/config.mjs';
+import { loadConfig, readRepoFile } from '../src/config.mjs';
 
-const server = (config) => mcpConfigFor(config).servers[0].config;
+const configFor = (options) => mcpConfigFor({ jinaKey: 'k', ...options }).servers[0].config;
+const excluded = (url) => new URL(url).searchParams.get('exclude_tools').split(',');
 
-test('mcpConfigFor hides self-recursive and post-processing tools and drops safety_filter', () => {
-  const config = server({ jinaKey: 'k', vision: true, hasImages: false, url: 'https://mcp.jina.ai/v1' });
-  const parsed = new URL(config.url);
-  assert.equal(parsed.origin + parsed.pathname, 'https://mcp.jina.ai/v1');
-  assert.equal(parsed.searchParams.get('safety_filter'), null);
-  assert.equal(parsed.searchParams.get('exclude_tools'), 'deep_research');
-  for (const name of ['deep_research', 'sort_by_relevance', 'deduplicate_strings', 'guess_datetime_url', 'decide', 'security_check', 'primer']) {
-    assert.equal(config.toolExposure[name], 'hidden', name);
+test('deep_research is excluded once from any MCP URL, and other parameters survive', () => {
+  const base = 'https://mcp.jina.ai/v1';
+  for (const [url, tools] of [
+    [undefined, ['deep_research']],
+    ['https://example.com/mcp', ['deep_research']],
+    [`${base}?safety_filter=on&exclude_tools=decide,security_check`, ['decide', 'security_check', 'deep_research']],
+    [`${base}?safety_filter=on&exclude_tools=deep_research&exclude_tools=decide`, ['deep_research', 'decide']],
+    [`${base}?safety_filter=on&exclude_tools=decide&exclude_tools=deep_research`, ['decide', 'deep_research']],
+  ]) {
+    const out = configFor({ url }).url;
+    assert.deepEqual(excluded(out), tools);
+    assert.equal(configFor({ url: out }).url, out);
+    if (url?.includes('safety_filter')) assert.equal(new URL(out).searchParams.get('safety_filter'), 'on');
   }
-  for (const name of ['search_web', 'read_url', 'search_arxiv', 'search_ssrn', 'search_jina_blog']) {
-    assert.notEqual(config.toolExposure[name], 'hidden', name);
-    assert.equal(config.exposure, 'direct');
-  }
+  assert.ok(!readRepoFile('.pi/mcp.json').includes('safety_filter'));
 });
 
-test('mcpConfigFor exposes image and PDF tools only when the caller attaches an image', () => {
+test('research tools are direct, the rest hidden, and image tools follow the request', () => {
   const visual = ['search_images', 'capture_screenshot_url', 'extract_pdf'];
-  for (const [vision, hasImages, expected] of [[true, false, 'hidden'], [true, true, 'direct'], [false, true, 'hidden'], [false, false, 'hidden']]) {
-    const config = server({ jinaKey: 'k', vision, hasImages });
-    for (const name of visual) assert.equal(config.toolExposure[name], expected, `${name} vision=${vision} hasImages=${hasImages}`);
+  for (const showImageTools of [false, true]) {
+    const { exposure, toolExposure, headers } = configFor({ showImageTools });
+    assert.equal(headers.Authorization, 'Bearer k');
+    assert.equal(exposure, 'direct');
+    for (const name of ['search_web', 'read_url', 'search_arxiv', 'search_ssrn', 'search_jina_blog']) assert.equal(toolExposure[name], undefined, name);
+    for (const name of ['deep_research', 'sort_by_relevance', 'deduplicate_strings', 'guess_datetime_url', 'decide', 'security_check', 'primer']) assert.equal(toolExposure[name], 'hidden', name);
+    for (const name of visual) assert.equal(toolExposure[name], showImageTools ? 'direct' : 'hidden', name);
   }
 });
 
-test('loadConfig disables Pi built-in tools by default and honors DIPSEARCH_LOCAL_TOOLS=1', () => {
-  const saved = { ...process.env };
-  try {
-    delete process.env.DIPSEARCH_LOCAL_TOOLS;
-    assert.equal(loadConfig().localTools, false);
-    process.env.DIPSEARCH_LOCAL_TOOLS = '1';
-    assert.equal(loadConfig().localTools, true);
-  } finally {
-    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
-    Object.assign(process.env, saved);
-  }
+test('local tools are off unless DIPSEARCH_LOCAL_TOOLS=1', (t) => {
+  const saved = process.env.DIPSEARCH_LOCAL_TOOLS;
+  t.after(() => { if (saved === undefined) delete process.env.DIPSEARCH_LOCAL_TOOLS; else process.env.DIPSEARCH_LOCAL_TOOLS = saved; });
+  delete process.env.DIPSEARCH_LOCAL_TOOLS;
+  assert.equal(loadConfig().localTools, false);
+  process.env.DIPSEARCH_LOCAL_TOOLS = '1';
+  assert.equal(loadConfig().localTools, true);
 });

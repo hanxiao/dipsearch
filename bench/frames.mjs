@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// FRAMES mini benchmark: questions sampled from google/frames-benchmark (seed 20261224),
-// answered through dipsearch and graded with an independent model.
-// Usage: JINA_API_KEY=jina_... node bench/frames.mjs
+// FRAMES mini benchmark: answers a question subset through a private dipsearch server and grades it with an independent model.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { once } from 'node:events';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(import.meta.dirname, '..');
 const USAGE = `Usage: JINA_API_KEY=... node bench/frames.mjs [options]
 
   --subset <path>        question subset (default: bench/frames-mini.json)
@@ -16,219 +16,145 @@ const USAGE = `Usage: JINA_API_KEY=... node bench/frames.mjs [options]
   --judge <0|1>          grade answers with the judge model (default: 1)
   --concurrency <n>      parallel questions (default: 4)
   --timeout <ms>         per-question timeout (default: 180000)
-  --port <port>          start port for dipsearch (default: 18201)
+  --port <port>          port for dipsearch (default: 18201)
+  --resume               keep finished answers from the output file
   --help                 show this help`;
 
-function arg(name, fallback) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-}
-if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  console.log(USAGE);
-  process.exit(0);
-}
-const OUT_PATH = arg('out', path.join(ROOT, 'bench', 'frames-mini-results.json'));
-const SUBSET_PATH = arg('subset', path.join(ROOT, 'bench', 'frames-mini.json'));
-const JUDGE_MODEL = arg('judge-model', 'gemini-4-neon');
-const CONCURRENCY = Math.max(1, Number(arg('concurrency', '4')));
-const QUESTION_TIMEOUT_MS = Number(arg('timeout', '180000'));
-const JUDGE = arg('judge', '1') !== '0';
-const PORT = Number(arg('port', '18201'));
-const JINA_KEY = process.env.JINA_API_KEY || '';
-if (!JINA_KEY) {
-  console.error('JINA_API_KEY is required (run with --help for usage)');
-  process.exit(1);
-}
-const items = JSON.parse(fs.readFileSync(SUBSET_PATH, 'utf8')).items;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const { values: args } = parseArgs({
+  options: {
+    subset: { type: 'string', default: path.join(ROOT, 'bench/frames-mini.json') },
+    out: { type: 'string', default: path.join(ROOT, 'bench/frames-mini-results.json') },
+    'judge-model': { type: 'string', default: 'gemini-4-neon' }, judge: { type: 'string', default: '1' },
+    concurrency: { type: 'string', default: '4' }, timeout: { type: 'string', default: '180000' }, port: { type: 'string', default: '18201' },
+    resume: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false },
+  },
+});
+if (args.help) { console.log(USAGE); process.exit(0); }
+const { JINA_API_KEY, ...serverEnv } = process.env;
+if (!JINA_API_KEY) { console.error('JINA_API_KEY is required (run with --help for usage)'); process.exit(1); }
 
-async function waitHealth(url, timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    if (Date.now() >= deadline) throw new Error(`server at ${url} did not become healthy`);
-    try { if ((await fetch(`${url}/health`)).ok) return; } catch {}
+const JUDGE = args.judge !== '0';
+const MODEL = process.env.DIPSEARCH_MODEL || 'qwen4-35b-a3b';
+const BASE = `http://127.0.0.1:${args.port}`;
+const { items } = JSON.parse(fs.readFileSync(args.subset, 'utf8'));
+
+async function pool(size, list, work) {
+  const queue = list.entries();
+  await Promise.all(Array.from({ length: Math.max(1, size) }, async () => { for (const [i, item] of queue) await work(item, i); }));
+}
+
+async function startServer() {
+  const logPath = path.join(ROOT, 'runtime', 'bench', `${MODEL}.log`);
+  fs.mkdirSync(path.dirname(logPath), { recursive: true });
+  const log = fs.openSync(logPath, 'a');
+  const child = spawn(process.execPath, ['src/server.mjs'], {
+    cwd: ROOT, env: { ...serverEnv, DIPSEARCH_MODEL: MODEL, DIPSEARCH_PORT: args.port, DIPSEARCH_HOST: '127.0.0.1' }, stdio: ['ignore', log, log],
+  });
+  for (let i = 0; i < 120; i += 1) {
+    if (child.exitCode !== null) break;
+    if (await fetch(`${BASE}/health`).then((r) => r.ok, () => false)) return child;
     await sleep(250);
   }
-}
-function modelTarget() {
-  return { id: process.env.DIPSEARCH_MODEL || 'qwen4-35b-a3b', baseUrl: process.env.DIPSEARCH_BASE_URL, apiKey: process.env.DIPSEARCH_BACKEND_KEY };
+  child.kill();
+  throw new Error(`dipsearch did not start; see ${logPath}`);
 }
 
-async function runModel(target, port, save, resumeResults = []) {
-  const base = `http://127.0.0.1:${port}`;
-  const env = { ...process.env, DIPSEARCH_MODEL: target.id, DIPSEARCH_BASE_URL: target.baseUrl, DIPSEARCH_BACKEND_KEY: target.apiKey, DIPSEARCH_PORT: String(port), DIPSEARCH_HOST: '127.0.0.1' };
-  delete env.JINA_API_KEY;
-  const logPath = path.join(ROOT, 'runtime', 'bench', `${target.id}.log`);
-  fs.mkdirSync(path.dirname(logPath), { recursive: true });
-  const log = fs.createWriteStream(logPath, { flags: 'a' });
-  const child = spawn(process.execPath, [path.join(ROOT, 'src', 'server.mjs')], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  child.stdout.pipe(log);
-  child.stderr.pipe(log);
+async function answer({ row, reasoning_types, problem, answer: gold }) {
+  const result = { row, reasoning_types, problem, gold, answer: '', trace: '', stats: null, duration_ms: 0, error: null };
+  const startedAt = Date.now();
   try {
-    await waitHealth(base);
-    const results = new Array(items.length);
-    const doneRows = new Set(resumeResults.filter((r) => r && !r.error && r.answer?.trim() && (!JUDGE || r.judge)).map((r) => r.row));
-    items.forEach((item, i) => { if (doneRows.has(item.row)) results[i] = resumeResults.find((r) => r.row === item.row); });
-    let next = 0;
-    async function worker() {
-      for (;;) {
-        const i = next++;
-        if (i >= items.length) return;
-        if (results[i]) continue;
-        const item = items[i];
-        const started = Date.now();
-        const result = { row: item.row, reasoning_types: item.reasoning_types, problem: item.problem, gold: item.answer, answer: '', trace: '', stats: null, duration_ms: 0, error: null };
-        try {
-          const res = await fetch(`${base}/v1/chat/completions`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', authorization: `Bearer ${JINA_KEY}` },
-            body: JSON.stringify({ model: target.id, stream: false, messages: [{ role: 'user', content: item.problem }] }),
-            signal: AbortSignal.timeout(QUESTION_TIMEOUT_MS),
-          });
-          const raw = await res.text();
-          if (!res.ok) throw new Error(`HTTP ${res.status}: ${raw.slice(0, 300)}`);
-          const d = JSON.parse(raw);
-          const msg = d.choices?.[0]?.message || {};
-          result.answer = msg.content || '';
-          result.trace = msg.reasoning_content || '';
-          result.stats = d.dipsearch?.stats || null;
-        } catch (e) { result.error = e?.message || String(e); }
-        result.duration_ms = Date.now() - started;
-        results[i] = result;
-        const done = results.filter(Boolean).length;
-        console.log(`  [${target.id}] ${done}/${items.length} row ${item.row} ${result.error ? 'ERR' : `${Math.round(result.duration_ms / 1000)}s`}`);
-        save(results.filter(Boolean));
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
-    return results.filter(Boolean);
-  } finally {
-    try { child.kill('SIGTERM'); } catch {}
-    await new Promise((r) => {
-      const t = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} r(); }, 3000);
-      child.once('exit', () => { clearTimeout(t); r(); });
+    const res = await fetch(`${BASE}/v1/chat/completions`, {
+      method: 'POST', headers: { authorization: `Bearer ${JINA_API_KEY}` }, signal: AbortSignal.timeout(Number(args.timeout)),
+      body: JSON.stringify({ model: MODEL, messages: [{ role: 'user', content: problem }] }),
     });
-    log.end();
-  }
+    const text = await res.text();
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 300)}`);
+    const { choices: [{ message }], dipsearch } = JSON.parse(text);
+    Object.assign(result, { answer: message.content, trace: message.reasoning_content, stats: dipsearch.stats });
+  } catch (e) { result.error = e.message; }
+  result.duration_ms = Date.now() - startedAt;
+  return result;
 }
 
-function judgePrompt(item, response) {
-  return [
+async function judge({ problem, gold, answer: response }) {
+  const prompt = [
     "Grade whether the model's final answer gives the same answer as the gold answer for a multi-hop question.",
     "The answer may be a name, number, date, phrase, or short list. Ignore formatting, extra explanation, citations, and hedging; judge the final answer's meaning.",
     'Return only a JSON object: {"correct": true or false, "explanation": "one short sentence"}.',
-    '', 'Question:', item.problem, '', 'Gold answer:', item.gold, '', 'Model answer:', response, '', 'JSON:',
+    '', 'Question:', problem, '', 'Gold answer:', gold, '', 'Model answer:', response, '', 'JSON:',
   ].join('\n');
+  const flags = ['--no-tools', '--no-session', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-themes', '--no-context-files', '--no-approve'];
+  const child = spawn('pi', ['--print', '--model', args['judge-model'], ...flags], { stdio: ['pipe', 'pipe', 'pipe'] });
+  let out = '', err = '';
+  child.stdout.on('data', (c) => { out += c; });
+  child.stderr.on('data', (c) => { err += c; });
+  child.stdin.end(prompt);
+  const [code] = await once(child, 'close');
+  if (code !== 0) throw new Error(`judge exited ${code}: ${err.slice(-300)}`);
+  const json = /\{[^]*\}/.exec(out);
+  if (!json) throw new Error(`judge returned no JSON: ${out.slice(0, 200)}`);
+  const { correct, explanation = '' } = JSON.parse(json[0]);
+  return { correct: Boolean(correct), explanation };
 }
-function parseJudge(out) {
-  let s = String(out).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
-  try {
-    return JSON.parse(s);
-  } catch {}
-  const start = s.indexOf('{');
-  const end = s.lastIndexOf('}');
-  if (start >= 0 && end > start) return JSON.parse(s.slice(start, end + 1));
-  throw new Error(`judge returned no JSON: ${s.slice(0, 200)}`);
-}
-function runJudge(item, response) {
-  const args = ['--print', '--model', JUDGE_MODEL, '--no-tools', '--no-session', '--no-extensions', '--no-skills', '--no-prompt-templates', '--no-themes', '--no-context-files', '--no-approve'];
-  return new Promise((resolve, reject) => {
-    const child = spawn('pi', args, { stdio: ['pipe', 'pipe', 'pipe'] });
-    let out = '';
-    let err = '';
-    child.stdout.on('data', (c) => (out += c));
-    child.stderr.on('data', (c) => (err += c));
-    child.on('error', reject);
-    child.on('exit', (code) => {
-      if (code !== 0) return reject(new Error(`judge exited ${code}: ${err.slice(-300)}`));
-      try { resolve(parseJudge(out)); } catch (e) { reject(new Error(`${e.message} | stderr: ${err.slice(-200)}`)); }
-    });
-    child.stdin.end(judgePrompt(item, response));
-  });
-}
-function median(xs) {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-function percentile(xs, p) {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))];
-}
+
 function summarize(results) {
   const answered = results.filter((r) => !r.error && r.answer?.trim());
   const scored = results.filter((r) => r.judge);
-  const mean = (a, f) => (a.length ? a.reduce((s, x) => s + f(x), 0) / a.length : 0);
-  const pct = (x) => +(100 * x).toFixed(1);
   const correct = scored.filter((r) => r.judge.correct).length;
+  const mean = (f, digits = 0) => +(answered.reduce((sum, r) => sum + (f(r) || 0), 0) / (answered.length || 1)).toFixed(digits);
+  const median = (f) => {
+    const s = answered.map((r) => f(r) || 0).sort((a, b) => a - b);
+    return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : null;
+  };
+  const latencies = answered.map((r) => r.duration_ms).sort((a, b) => a - b);
   return {
     n: results.length, answered: answered.length, errors: results.length - answered.length,
-    accuracy_pct: pct(correct / results.length),
-    answered_accuracy_pct: pct(mean(scored, (r) => (r.judge.correct ? 1 : 0))), correct,
-    median_latency_ms: Math.round(median(answered.map((r) => r.duration_ms)) || 0),
-    p90_latency_ms: Math.round(percentile(answered.map((r) => r.duration_ms), 0.9) || 0),
-    mean_latency_ms: Math.round(mean(answered, (r) => r.duration_ms)),
-    timeouts: results.filter((r) => /timeout|aborted/i.test(r.error || '')).length,
-    mean_turns: +mean(answered, (r) => r.stats?.turns || 0).toFixed(2),
-    median_turns: median(answered.map((r) => r.stats?.turns || 0)),
-    mean_mcp_tool_ms: Math.round(mean(answered, (r) => r.stats?.mcp_tool_ms || 0)),
-    mean_llm_wall_ms: Math.round(mean(answered, (r) => (r.duration_ms || 0) - (r.stats?.mcp_tool_ms || 0))),
-    mean_tool_calls: +mean(answered, (r) => r.stats?.tool_calls || 0).toFixed(2),
-    mean_prompt_tokens: Math.round(mean(answered, (r) => r.stats?.prompt_tokens || 0)),
-    mean_completion_tokens: Math.round(mean(answered, (r) => r.stats?.completion_tokens || 0)),
+    accuracy_pct: +((100 * correct) / results.length).toFixed(1), answered_accuracy_pct: +((100 * correct) / (scored.length || 1)).toFixed(1), correct,
+    median_latency_ms: Math.round(median((r) => r.duration_ms)), p90_latency_ms: latencies[Math.floor(0.9 * (latencies.length - 1))] ?? 0,
+    mean_latency_ms: mean((r) => r.duration_ms), timeouts: results.filter((r) => /timeout|aborted/i.test(r.error || '')).length,
+    mean_turns: mean((r) => r.stats?.turns, 2), median_turns: median((r) => r.stats?.turns),
+    mean_mcp_tool_ms: mean((r) => r.stats?.mcp_tool_ms), mean_llm_wall_ms: mean((r) => r.duration_ms - (r.stats?.mcp_tool_ms || 0)),
+    mean_tool_calls: mean((r) => r.stats?.tool_calls, 2),
+    mean_prompt_tokens: mean((r) => r.stats?.prompt_tokens), mean_completion_tokens: mean((r) => r.stats?.completion_tokens),
   };
 }
 
-async function judgeAll(results) {
-  if (!JUDGE) return;
-  console.log('  judging...');
-  let idx = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(4, results.length) }, async () => {
-      for (;;) {
-        const i = idx++;
-        if (i >= results.length) return;
-        const r = results[i];
-        if (r.error || !r.answer?.trim()) { r.judge = null; continue; }
-        try {
-          const judged = await runJudge(r, r.answer);
-          r.judge = { correct: Boolean(judged.correct), explanation: judged.explanation || '' };
-        } catch (e) { r.judge_error = e?.message || String(e); r.judge = { correct: false, explanation: r.judge_error }; }
-      }
-    }),
-  );
-}
+let models = {};
+try { models = JSON.parse(fs.readFileSync(args.out, 'utf8')).models ?? {}; } catch {}
+const finished = (r) => !r.error && r.answer?.trim() && (!JUDGE || r.judge);
+const prior = new Map((args.resume ? models[MODEL]?.results ?? [] : []).filter(finished).map((r) => [r.row, r]));
+const results = items.map((item) => prior.get(item.row));
+const output = {
+  dataset: 'google/frames-benchmark', subset: path.relative(ROOT, path.resolve(args.subset)), n: items.length,
+  judge_model: JUDGE ? args['judge-model'] : null, started_at: new Date().toISOString(), models,
+};
+const save = () => {
+  const done = results.filter(Boolean);
+  models[MODEL] = { summary: summarize(done), results: done };
+  fs.writeFileSync(args.out, JSON.stringify(output, null, 2));
+};
 
-async function main() {
-  const target = modelTarget();
-  const output = {
-    dataset: 'google/frames-benchmark', subset: path.relative(ROOT, SUBSET_PATH), n: items.length,
-    judge_model: JUDGE ? JUDGE_MODEL : null, started_at: new Date().toISOString(), models: {},
-  };
-  let diskModels = {};
-  try { diskModels = JSON.parse(fs.readFileSync(OUT_PATH, 'utf8')).models || {}; } catch {}
-  const prior = process.argv.includes('--resume') ? (diskModels[target.id]?.results || []) : [];
-  console.log(`\n=== ${target.id}: ${items.length} questions on port ${PORT}${prior.length ? ` (resume: ${prior.length} prior)` : ''} ===`);
-  const write = () => fs.writeFileSync(OUT_PATH, JSON.stringify(output, null, 2));
-  const save = (partial) => {
-    output.models = { ...diskModels, [target.id]: { summary: summarize(partial), results: partial } };
-    write();
-  };
-  const results = await runModel(target, PORT, save, prior);
-  await judgeAll(results);
-  const ordered = items.map((item) => results.find((r) => r && r.row === item.row)).filter(Boolean);
-  diskModels = { ...diskModels, [target.id]: { summary: summarize(ordered), results: ordered } };
-  output.models = diskModels;
-  write();
-  console.log(JSON.stringify(output.models[target.id].summary, null, 2));
-  output.finished_at = new Date().toISOString();
-  write();
-  console.log(`\nwrote ${OUT_PATH}`);
+console.log(`${MODEL}: ${items.length} questions on port ${args.port}${prior.size ? `, ${prior.size} already done` : ''}`);
+const server = await startServer();
+try {
+  await pool(Number(args.concurrency), items, async (item, i) => {
+    if (results[i]) return;
+    const r = results[i] = await answer(item);
+    console.log(`  ${results.filter(Boolean).length}/${items.length} row ${r.row} ${r.error ? `ERR ${r.error}` : `${Math.round(r.duration_ms / 1000)}s`}`);
+    save();
+  });
+} finally {
+  server.kill();
 }
-
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (JUDGE) {
+  console.log('  judging');
+  await pool(4, results, async (r) => {
+    if (r.judge) return;
+    r.judge = null;
+    if (r.error || !r.answer?.trim()) return;
+    try { r.judge = await judge(r); } catch (e) { r.judge_error = e.message; r.judge = { correct: false, explanation: e.message }; }
+  });
+}
+output.finished_at = new Date().toISOString();
+save();
+console.log(models[MODEL].summary, `\nwrote ${args.out}`);

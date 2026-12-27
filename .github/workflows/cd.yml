@@ -1,5 +1,5 @@
 # Push to main builds the app image and deploys node-deep-research to Cloud Run.
-# Docs and asset-only changes skip the deploy.
+# Changes that cannot reach the image skip the deploy.
 name: cd
 
 on:
@@ -11,6 +11,8 @@ on:
       - '.env.example'
       - '.github/**'
       - 'assets/**'
+      - 'bench/**'
+      - 'scripts/**'
   workflow_dispatch:
 
 jobs:
@@ -30,10 +32,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Syntax check
-        run: node --check src/*.mjs
-      - name: Unit tests
-        run: node --test test/security.test.mjs test/context.test.mjs test/agent.test.mjs test/agent-mcp.test.mjs
+      - run: npm test
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCLOUD_SERVICE_ACCOUNT_SECRET_JSON }}
