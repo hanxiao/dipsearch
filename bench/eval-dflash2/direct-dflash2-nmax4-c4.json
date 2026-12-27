@@ -1,0 +1,371 @@
+{
+  "label": "dflash2-nmax4-c4",
+  "model": "qwen4-35b-a3b-dflash2",
+  "base_url": "http://34.56.214.199:8080",
+  "max_tokens": 512,
+  "temperature": 0,
+  "top_k": 1,
+  "seed": 42,
+  "concurrency": 4,
+  "thinking": "on",
+  "results": [
+    {
+      "key": "frames24-row-52",
+      "prompt_chars": 121,
+      "content": "",
+      "reasoning_content": "The Scottish National Party was founded in 1934 (merger of the National Party of Scotland and the Scottish Party). Who served as president of the SNP from 1987 to 2005? Let me think.\n\nSNP presidents: Winifield Ewing (1965\u20131971?), actually let me recall the list of SNP presidents:\n- Harry Labouchere (1928\u20131934?) for National Party of Scotland\n- Robert McIntyre (1934\u20131942)\n- Henry Sutton (1942\u20131943)?\n- Robert McLennan?\n- Hugh Sutherland?\n- Davidune?\n\nLet me recall: SNP leaders: Jimmy Maxton? No. Leaders: Robert McIntyre? Actually the SNP leaders list:\n- 1928\u20131934: National Party of Scotland - president Harry Labouchere? Actually the NPS was founded 1928 with John Maccallum as president? Hmm.\n\nSNP leaders:\n- Robert McIntyre? No, he was... Let me think again.\n\nSNP leaders list:\n1. Jimmy Maxton? No.\nActually: The SNP leaders: \n- 1928\u20131934: (NPS) John Maccallum (president)\n- 1934\u20131960s: Robert McIntyre? Hmm.\n\nKnown SNP leaders: \n- Hugh Sutherland? \n- Robert McIntyre (1936\u20131945)?\n- Henry Sutton Wickham?\n- Andrew Robinson (1945\u20131956)?\n- Davidune?\n- Robert McLennan (1956\u20131960)?\n- Jo Grimond? No, he was Liberal.\n- Arthur Donaldson (1960\u20131963)?\n- Winifield Ewing (1963\u20131967)?\n- Gordon Wilson (1967\u20131979)?\n- Bruce Graham? \n- Rhodes Boyson? No.\n- Marcus Firth?\n- David Steel? No.\n- Gordon Wilson (1967\u20131979)\n- Bruce Graham? \n- Rhona Brankin? no.\n- Ally MacLennan? no.\n",
+      "finish_reason": "length",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reasoning_sha256": "ac5693c7a5af8f546e8e452dfca08642ae49ed65839c8da6d19d32a64b17d837",
+      "full_sha256": "91ceb9a9679b75efbeddc9950e1ff304ab9219f06a4a9560b0f8ce7c2d759d1f",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 53,
+        "prompt_ms": 586.36,
+        "prompt_per_token_ms": 11.063396226415094,
+        "prompt_per_second": 90.38815744593764,
+        "predicted_n": 512,
+        "predicted_ms": 9245.674,
+        "predicted_per_token_ms": 18.09329549902153,
+        "predicted_per_second": 55.26909125283889,
+        "draft_n": 802,
+        "draft_n_accepted": 309
+      },
+      "usage": {
+        "completion_tokens": 512,
+        "prompt_tokens": 53,
+        "total_tokens": 565,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 10289,
+      "error": null
+    },
+    {
+      "key": "frames24-row-103",
+      "prompt_chars": 91,
+      "content": "",
+      "reasoning_content": "The user asks: \"As of 2024, what percentage of Afroasiatic language speakers speak Central Atlas Tamazight?\"\n\nThis is a very specific statistic that I don't think exists in any reliable source. Central Atlas Tamazight (Tashelhit? No \u2014 Central Atlas Tamazight is Tamahaq/Tamazight of the Middle Atlas, spoken in Morocco, around 4-7 million speakers depending on classification). Afroasiatic has roughly 400-500 million speakers (some estimates ~500 million+). Central Atlas Tamazight would be a tiny fraction \u2014 well under 1%.\n\nI should be honest that I don't know of a specific published figure, and explain the reasoning: Afroasiatic includes Semitic (Arabic ~300-400 million speakers alone), so Central Atlas Tamazight would be a very small percentage, likely well under 1%.\n\nLet me give context: Afroasiatic families: Semitic (~380-400 million, mostly Arabic), Berber/Amazigh (~40-50 million?), Chadic (~80-100 million), Cushitic (~40+ million), Egyptian (extinct), Omotic (~3-7 million). Total estimates range widely, ~370 million to over 500 million.\n\nCentral Atlas Tamazight (Tamazight of the Middle Atlas, \"Tashelhit\" is different \u2014 Southern Atlas/Tashelhit is a separate variety with ~5-7 million speakers). Central Atlas Tamazight has maybe 2-4 million speakers. Ethnologue lists Central Atlas Tamazight with around 4.4 million? Actually Ethnologue lists \"Tamazight, Central Atlas\" with about 4,400,000? Let me think. Ethnologue: \"Tamahaq (Tamajeq)\" is different (Niger). \"Tamazight, Central Atlas\" \u2014 Ethnologue 2023 lists maybe 4,400,000? Hmm, I recall Ethnologue listing Central Atlas Tamazight at around 4.4 million in Morocco. Actually I think Ethnologue lists \"Tamazight, Central Atlas\" speakers as 4,400,000 (2018?). Not certain. Some sources say ~2 million.\n\nSo percentage: if Afroasiatic ~4",
+      "finish_reason": "length",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reasoning_sha256": "5c567f3a6f4aac276cace8b081c93a4e83dfae46a6b7f28792f28e550fa59fca",
+      "full_sha256": "d52e02e7e480a69a3d6252deb6ffe49086eaa0c02b09b4b8b82cb96ee6d90303",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 45,
+        "prompt_ms": 756.111,
+        "prompt_per_token_ms": 16.802466666666668,
+        "prompt_per_second": 59.51507119986351,
+        "predicted_n": 512,
+        "predicted_ms": 8029.184,
+        "predicted_per_token_ms": 15.712688845401175,
+        "predicted_per_second": 63.642830952684605,
+        "draft_n": 735,
+        "draft_n_accepted": 327
+      },
+      "usage": {
+        "completion_tokens": 512,
+        "prompt_tokens": 45,
+        "total_tokens": 557,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 8886,
+      "error": null
+    },
+    {
+      "key": "frames24-row-115",
+      "prompt_chars": 140,
+      "content": "",
+      "reasoning_content": "The question asks: As of August 1, 2024, which player who scored more than 10 goals in the 2022 Argentine Premier League season (Liga Profesional Argentina 2022) also played for Elche in Spain?\n\nElche CF in 2024 \u2014 they were in La Liga 2023-24 (promoted), then relegated. Players who joined Elche... Argentine players... Let me think.\n\nElche CF signed Germ\u00e1n Valera, Fidel Chaves... In 2024, Elche signed... Hmm. Argentine players at Elche: Ezequiel Ponce? No, he was at Nice/Roma... Actually Ezequiel Ponce played for Elche? Hmm.\n\nLet me think about 2022 Argentine Primera Divisi\u00f3n top scorers. The 2022 Liga Profesional season top scorers included:\n- Miguel Merentiel (Boca Juniors) \u2014 17 goals? Actually Merentiel scored a lot in 2022.\n- Dar\u00edo Bento?\n- Carlos Alcaraz?\n- Franco Mastantuono? No, too young.\n- Valent\u00edn Carboni?\n- Claudio Echeverri?\n- Jonathan Calleri?\n- Luis Su\u00e1rez? No.\n\nElche CF 2024-25 squad: Iker Muniain? No. Elche players: Mat\u00edas Dituro? Hmm, no.\n\nActually, Elche signed Ezequiel Ponce? Hmm. Let me think about Elche's 2023-24 La Liga squad: Beb\u00e9, Rafa Mir, Germ\u00e1n Valera, Fidel, Ezequiel Ponce? Actually I'm not sure.\n\nHmm, Elche 2024-25 Segunda Divisi\u00f3n squad: Gaspar I\u00f1\u00edguez? Hmm.\n\nWait \u2014 Argentine striker \"Lucas Boy\u00e9\"? No.\n\nLet me think: Elche CF signed \"Alejandro G\u00e1ez\"? Hmm.\n\nActually, I recall Elche signed Argentine forward \"Ezequiel Ponce\" in 2024? Hmm, Ponce played for Sevilla, Nice, Roma, Salernitana, Olympiacos... \n\nAnother thought: Elche signed \"Federico Andone\"? Hmm.\n\nHmm, what about \"Gast\u00f3n \u00c1vila\"? No.\n\nLet me think about Elche's signings in",
+      "finish_reason": "length",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reasoning_sha256": "bc006e6c2bdc0186541ea0a5185414433045fcb673445547a746b66069c5f95d",
+      "full_sha256": "bd5215351ffdaf574b4dd8b2db5f3d3816742d7717ea1548792c2b9ec323aebe",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 63,
+        "prompt_ms": 586.362,
+        "prompt_per_token_ms": 9.307333333333332,
+        "prompt_per_second": 107.44216030370318,
+        "predicted_n": 512,
+        "predicted_ms": 10810.984,
+        "predicted_per_token_ms": 21.15652446183953,
+        "predicted_per_second": 47.266742786780554,
+        "draft_n": 874,
+        "draft_n_accepted": 291
+      },
+      "usage": {
+        "completion_tokens": 512,
+        "prompt_tokens": 63,
+        "total_tokens": 575,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 11855,
+      "error": null
+    },
+    {
+      "key": "frames24-row-129",
+      "prompt_chars": 122,
+      "content": "",
+      "reasoning_content": "The user asks about Big Hit Music (HYBE labels). Big Hit Music's 7-member boy group... Let's think. Big Hit Music (formerly Big Hit Entertainment) groups: BTS (7 members, debuted 2013), TXT (Tomorrow X Together, 5 members, debuted March 4, 2019), and also Zerobaseone? No, that's from Mnet via Wake One/CJ ENM... Actually ZB1 is managed by Wak Entertainment... Hmm.\n\nWait \u2014 \"Big Hit Music's 7-member boy group\" \u2014 BTS has 7 members. \"the company's 5-member boy group\" \u2014 TXT debuted 2019. So the question: what films did BTS release in 2019?\n\nBTS films in 2019: \"Burn the Stage: The Movie\" (released November 2018 in some places, but wide release...), \"Love Yourself: Answer\" ... Let's think about actual films:\n\n- \"Burn the Stage: The Movie\" \u2014 documentary film, released November 15, 2018 (worldwide theatrical).\n- \"Wings Tour: The Movie\" \u2014 2019? Actually \"BTS Wings Tour: The Movie\" was released in 2017? Hmm.\n- \"Love Yourself: Speak Yourself \u2014 The Movie\"? \n- \"Bring the Soul: The Movie\" \u2014 released August 7, 2019 (documentary film of Love Yourself: Answer tour), distributed in theaters worldwide including 75+ countries.\n- \"Break the Silence: The Movie\" \u2014 2020/2021.\n- \"Save Me: The Movie\"? \n- \"BTS Monuments: Beyond the Star\" \u2014 2022 docuseries.\n- \"Permitted to Fall in Love\"? Hmm.\n\nAlso \"Love Yourself in Seoul\" concert film \u2014 released 2019? \"BTS World Tour: Love Yourself in Seoul\" was screened in cinemas January 25, 2019 (one-night event) and released... Actually there's \"Burn the Stage: The Movie\" (2018), \"Wings Tour: The Movie\"? Let me recall: BTS released \"Love Yourself: Answer\" ... \n\nFilms:\n1. \"Burn the Stage: The Movie\" (2018)\n2. \"",
+      "finish_reason": "length",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reasoning_sha256": "a594b8b0eca9dadcf60918c3ce4c683468f5707812d8028b0b1c08a675c79e70",
+      "full_sha256": "43c778702794a128e2d1617f7fd092c6a9c8d27bbc0b5bc092063b3e76f085e9",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 50,
+        "prompt_ms": 756.109,
+        "prompt_per_token_ms": 15.12218,
+        "prompt_per_second": 66.12803180493817,
+        "predicted_n": 512,
+        "predicted_ms": 9604.116,
+        "predicted_per_token_ms": 18.79474755381605,
+        "predicted_per_second": 53.206354442199576,
+        "draft_n": 823,
+        "draft_n_accepted": 305
+      },
+      "usage": {
+        "completion_tokens": 512,
+        "prompt_tokens": 50,
+        "total_tokens": 562,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 10460,
+      "error": null
+    },
+    {
+      "key": "frames24-row-355",
+      "prompt_chars": 112,
+      "content": "",
+      "reasoning_content": "The user asks about \"the Emperyan Series by Rebecca Yarros\" \u2014 hmm. Rebecca Yarros is known for the \"Empyrean\" series: Fourth Wing, Iron Flame, Onyx Storm. The user wrote \"Emperyan Series\" \u2014 likely a typo for \"Empyrean.\"\n\nThe question: \"total number of pages in the first two first-edition books in the Empyrean Series\" \u2014 First two books: Fourth Wing (2023) and Iron Flame (2023).\n\nPage counts: Fourth Wing first edition hardcover \u2014 512 pages (some sources say 485 or 512). Let me think. Fourth Wing by Rebecca Yarros, Entangled: Red Tower Books, published May 2, 2023. Hardcover, 512 pages. Actually I recall \"485 pages\" listed on some sites. Goodreads lists Fourth Wing Hardcover as 512 pages. Hmm, let me think more carefully.\n\nFourth Wing: ISBN 978-1-64937-404-2, Entangled: Red Tower, Hardcover, 512 pages. I believe that's right. Some listings say 485 pages.\n\nIron Flame: published November 7, 2023, Entangled: Red Tower, Hardcover, 676 pages. I recall Iron Flame being 676 pages. Some say 676. Yes, I think Iron Flame hardcover is 676 pages.\n\nSo total would be 512 + 676 = 1188. But I'm not fully certain. I should express uncertainty since page counts vary by edition (hardcover, paperback, ebook) and publisher listings differ.\n\nI should note the series is \"Empyrean\" and the first two books are Fourth Wing and Iron Flame. Give approximate page counts with caveat.\n\nLet me be careful: I'm not confident about exact numbers. I'll give the commonly cited figures: Fourth Wing ~512 pages, Iron Flame ~676 pages, total ~1,188, with a caveat that page counts vary by edition/format.\n\nActually, I want to double-check Iron Flame. I've seen \"Iron Flame - 676 pages\" on Amazon listings. Yes. And Fourth Wing \"512 pages\" hardcover. Also paperback Fourth Wing 55",
+      "finish_reason": "length",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reasoning_sha256": "b5e0c25bbd8695a2eb7f9bef35c20b104884105089cd3dd1082e5527e46dca5e",
+      "full_sha256": "f5948dd9cd3ba971b7482182fbcc9e26c03b6f6fd320bbf9cbe9c01b9054a8fb",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 48,
+        "prompt_ms": 374.231,
+        "prompt_per_token_ms": 7.796479166666667,
+        "prompt_per_second": 128.2630247093373,
+        "predicted_n": 512,
+        "predicted_ms": 9313.577,
+        "predicted_per_token_ms": 18.22617808219178,
+        "predicted_per_second": 54.86613789739431,
+        "draft_n": 724,
+        "draft_n_accepted": 329
+      },
+      "usage": {
+        "completion_tokens": 512,
+        "prompt_tokens": 48,
+        "total_tokens": 560,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 9898,
+      "error": null
+    },
+    {
+      "key": "frames24-row-485",
+      "prompt_chars": 195,
+      "content": "",
+      "reasoning_content": "The user asks: \"What is the title of the song that had the second highest record sales recorded on the Discography of American Historical Recordings in the same year that Fred J. Rath was elected mayor of Utica?\"\n\nHmm. Fred J. Rath \u2014 mayor of Utica, New York. Let me think. Fred J. Rath was a mayor of Utica, New York. I need to recall. There's a list of mayors of Utica, New York. Fred J. Rath... I believe he served in the 1920s? Let me think.\n\nActually, I'm not certain. Let me think about known Utica mayors: John P. Foley, Frank J. Donohoe... Hmm.\n\nActually, I recall \"Fred J. Rath\" was mayor of Utica, New York, elected in 1921? Hmm.\n\nHmm, the Discography of American Historical Recordings (DAHR) is a UC Santa Barbara project with Victor, Columbia, Brunswick records. \"Second highest record sales\" \u2014 this suggests a Wikipedia article about a song that says \"it was the second best-selling record of 19XX according to...\" Hmm.\n\nActually, there's a known fact: \"Yes! We Have No Bananas\" was the best-selling record of 1923. Hmm.\n\nLet me think: Fred J. Rath \u2014 I think he was mayor of Utica in 1927? Hmm.\n\nAlternatively, maybe the question refers to a Wikipedia article \"Fred J. Rath\" which says he was elected mayor of Utica in 1921... Hmm.\n\nLet me think about best-selling records by year:\n- 1923: \"Yes! We Have No Bananas\"\n- 1925: \"Some of These Days\"? \n- 1926: \"Down Where the Wurzburger Flows\"?\n- 1928: \"Happy Days Are Here Again\"?\n\nHmm, actually there's a known claim: \"Ain't She Sweet\"? \n\nHmm, let me think about DAHR. Actually, I recall the Wikipedia article on \"Sing Again\" ... no.\n\nHmm, maybe the answer relates to \"Yes! We Have No Bananas\" (1923) which sold over a million copies. Second highest...\n\nActually, I recall that Fred J. Rath was a Utica, New York businessman and politician. Let",
+      "finish_reason": "length",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reasoning_sha256": "d067d4715ace885ae2149ded37db9d241f3b1142b331905714171380168de0f1",
+      "full_sha256": "3df28e510d016a1c9239f4fa8d987a17fe03b707b05bce63e066beceaf9f18d6",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 62,
+        "prompt_ms": 479.984,
+        "prompt_per_token_ms": 7.741677419354838,
+        "prompt_per_second": 129.17097236574554,
+        "predicted_n": 512,
+        "predicted_ms": 9188.146,
+        "predicted_per_token_ms": 17.98071624266145,
+        "predicted_per_second": 55.61513715607044,
+        "draft_n": 711,
+        "draft_n_accepted": 332
+      },
+      "usage": {
+        "completion_tokens": 512,
+        "prompt_tokens": 62,
+        "total_tokens": 574,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 9928,
+      "error": null
+    },
+    {
+      "key": "frames24-row-496",
+      "prompt_chars": 619,
+      "content": "**May 28, 1975**\n\nThe house described is the **Winchester Mystery House** in **San Jose, California** \u2014 the largest city in Northern California. It was built by **Sarah Winchester**, widow of William Wirt Winchester (son of rifle magnate Oliver Winchester), who died on September 5, 1922, and the home opened to paying visitors almost immediately afterward.\n\nWith its famed \"500 rooms,\" 10,000 windows, 47 fireplaces, and six kitchens \u2014 plus stairways leading nowhere, doors opening to cliffs, and other architectural oddities said to stem from spiritualist advice \u2014 it was added to the U.S. National Register of Historic Places on **May 28, 1975**.",
+      "reasoning_content": "The question: \"In the largest Northern City in California\" \u2014 largest city in Northern California is San Jose. The widow of a firearms magnate \u2014 the Winchester Mystery House, Sarah Winchester, widow of William Wirt Winchester (son of Oliver Winchester, firearms magnate). She died September 5, 1922. The mansion became a tourist attraction... The Winchester Mystery House was added to the National Register of Historic Places on May 28, 1975? Let me recall. I believe the NRHP listing date is May 28, 1975. Hmm, let me think.\n\nActually, I recall the Winchester Mystery House NRHP reference #75001688, listed date... I think it's May 28, 1975. Let me consider. Reference number 75001688 suggests 1975 listing. The date... I've seen \"Listed on the National Register of Historic Places (NRHP) on May 28, 1975.\" Hmm, some sources say \"The Winchester Mystery House was added to the National Register of Historic Places on May 28, 1975.\"\n\nI'll answer May 28, 1975.\n\nWait \u2014 but the question says \"largest Northern City in California\" \u2014 San Jose is the largest city in Northern California. Yes, Winchester Mystery House is in San Jose.\n\nAnswer: May 28, 1975.\n\nI should note some uncertainty. But I'll give the answer.",
+      "finish_reason": "stop",
+      "sha256": "2a440009c90ce9d5dc15541af937509cbfa35e76a794fb2a7299a1005f2cc7c7",
+      "reasoning_sha256": "ab49f1ffc4735f15788420289afc56fd14c54be7dc71e9bdf482e8655c3c539c",
+      "full_sha256": "ccc226fd29e44bb6ff149b37062e0b4bc7cd8c47254367fb6fcc11bf3d02f1a2",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 159,
+        "prompt_ms": 522.556,
+        "prompt_per_token_ms": 3.2865157232704405,
+        "prompt_per_second": 304.27360895291605,
+        "predicted_n": 499,
+        "predicted_ms": 7479.488,
+        "predicted_per_token_ms": 15.019052208835342,
+        "predicted_per_second": 66.58209759812436,
+        "draft_n": 640,
+        "draft_n_accepted": 338
+      },
+      "usage": {
+        "completion_tokens": 499,
+        "prompt_tokens": 159,
+        "total_tokens": 658,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 8198,
+      "error": null
+    },
+    {
+      "key": "frames24-row-705",
+      "prompt_chars": 112,
+      "content": "",
+      "reasoning_content": "The first Shelby GT500 was built in 1967 (the 1967 model year Shelby GT500, based on the Ford Mustang, produced from 1967 to 1968). Actually, the first GT500 was built in 1967 \u2014 production began in March 1967.\n\nWho was the Prime Minister of France in 1967? Georges Pompidou was Prime Minister from 10 July 1962 to 20 April 1968. So in 1967, Pompidou had been in office since July 1962 \u2014 about 4 years (4.5 years by March 1967).\n\nSo the answer: approximately 4 years (Georges Pompidou, PM from 10 July 1962; first GT500 built in 1967).\n\nLet me double-check: Georges Pompidou appointed by President de Gaulle on 10 April 1962? Actually, Michel Debr\u00e9 resigned on 10 April 1962, and Pompidou was appointed Prime Minister on 12 April 1962 (some sources say 14 April 1962). He served until 20 April 1968. So from April 1962 to March 1967 is about 4 years and 11 months \u2014 nearly 5 years.\n\nHmm, let me be careful. Pompidou became PM on 10 April 1962 (some say 12 April). The first Shelby GT500 was built in 1967 \u2014 the first one rolled off the line... Actually, the GT500 production started in March 1967 at Metuchen? No \u2014 the first 1967 GT500s were built at Metuchen, New Jersey? Actually, the first Shelby GT500s were built at Metuchen Assembly Plant? Let me recall: The 1967 Shelby GT500 production began in March 1967 at the Metuchen, New Jersey assembly plant? Hmm, I recall that the first GT500 Mustangs were built at Metuchen, then moved to Dearborn, then Los Angeles. Actually, the Shelby GT350 was built at",
+      "finish_reason": "length",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reasoning_sha256": "5c8209aeadf3844c93f29a6914e3a08d1d9e13249c4868bcf86f46cdd52832db",
+      "full_sha256": "a32b2b52229d4ce638270c8a228dd4467c23b2d92129e6cbfddd49943beded61",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 404.671,
+        "prompt_per_token_ms": 8.258591836734693,
+        "prompt_per_second": 121.08601802451868,
+        "predicted_n": 512,
+        "predicted_ms": 7903.664,
+        "predicted_per_token_ms": 15.467052837573386,
+        "predicted_per_second": 64.6535581472087,
+        "draft_n": 653,
+        "draft_n_accepted": 347
+      },
+      "usage": {
+        "completion_tokens": 512,
+        "prompt_tokens": 49,
+        "total_tokens": 561,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 8543,
+      "error": null
+    },
+    {
+      "key": "code-python-merge-sort",
+      "prompt_chars": 220,
+      "content": "```python\ndef merge_sort(items):\n    \"\"\"Return a new list with the elements of `items` sorted ascending.\n\n    Uses the merge sort algorithm. The input is never mutated.\n    \"\"\"\n    data = list(items)  # work on a copy so the caller's list is untouched\n\n    if len(data) <= 1:\n        return data\n\n    mid = len(data) // 2\n    left = merge_sort(data[:mid])\n    right = merge_sort(data[mid:])\n\n    merged = []\n    i = j = 0\n    while i < len(left) and j < len(right):\n        # '<' (rather than '<=') keeps the sort stable\n        if right[j] < left[i]:\n            merged.append(right[j])\n            j += 1\n        else:\n            merged.append(left[i])\n            i += 1\n\n    merged.extend(left[i:])\n    merged.extend(right[j:])\n    return merged\n```",
+      "reasoning_content": "The user wants a merge_sort function in Python, returning a new sorted list, not mutating input. Output only Python code in one fenced code block.\n\nLet me write a clean implementation.\n\n```python\ndef merge_sort(items):\n    \"\"\"Return a new list containing items sorted in ascending order.\"\"\"\n    data = list(items)\n    if len(data) <= 1:\n        return data\n\n    mid = len(data) // 2\n    left = merge_sort(data[:mid])\n    right = merge_sort(data[mid:])\n\n    merged = []\n    i = j = 0\n    while i < len(left) and j < len(right):\n        if right[j] < left[i]:\n            merged.append(right[j])\n            j += 1\n        else:\n            merged.append(left[i])\n            i += 1\n    merged.extend(left[i:])\n    merged.extend(right[j:])\n    return merged\n```\n\nUsing `right[j] < left[i]` gives a stable merge. Good.\n\nOutput only code in one fenced block.",
+      "finish_reason": "stop",
+      "sha256": "3c2ff2d54f07226dc1c4e42d35be3d06a5eaba5ad652c61053560e9cd7b6e3a4",
+      "reasoning_sha256": "af25aed6b8aa74fc6affbf58cc0e78d41f798aaf409a738e13a8e807039db042",
+      "full_sha256": "3323da95f1212caaf2453c878f4d0cc399719ab2387dd9290e2be28596a8c33f",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 66,
+        "prompt_ms": 636.964,
+        "prompt_per_token_ms": 9.650969696969698,
+        "prompt_per_second": 103.61653091854484,
+        "predicted_n": 434,
+        "predicted_ms": 3576.575,
+        "predicted_per_token_ms": 8.25998845265589,
+        "predicted_per_second": 121.06554455030302,
+        "draft_n": 412,
+        "draft_n_accepted": 330
+      },
+      "usage": {
+        "completion_tokens": 434,
+        "prompt_tokens": 66,
+        "total_tokens": 500,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 4517,
+      "error": null
+    },
+    {
+      "key": "json-extract-invoice",
+      "prompt_chars": 266,
+      "content": "```json\n{\n  \"vendor\": \"Northwind Traders\",\n  \"invoice_number\": \"INV-2048\",\n  \"total_usd\": 1249.50,\n  \"due_date\": \"2026-03-05\"\n}\n```",
+      "reasoning_content": "The user wants a JSON object with keys vendor, invoice_number, total_usd (number), due_date.\n\nvendor: \"Northwind Traders\"\ninvoice_number: \"INV-2048\"\ntotal_usd: 1249.50\ndue_date: \"2026-03-05\"\n\nReply with only JSON object.",
+      "finish_reason": "stop",
+      "sha256": "a6ab6699b63b79a5027c512c8e8855c5f62f1856acd554b0859fd721655acdeb",
+      "reasoning_sha256": "410b5faabb12af6b10fa5398dddcf0e105ca89a27fc040fc088ec1e4f55869d5",
+      "full_sha256": "8149ed4a7212789ef08968c1b653a013554fa4455298e96aad54d3a671d335a7",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 113,
+        "prompt_ms": 636.52,
+        "prompt_per_token_ms": 5.632920353982301,
+        "prompt_per_second": 177.52780745302582,
+        "predicted_n": 148,
+        "predicted_ms": 1821.456,
+        "predicted_per_token_ms": 12.390857142857142,
+        "predicted_per_second": 80.70466703560228,
+        "draft_n": 124,
+        "draft_n_accepted": 116
+      },
+      "usage": {
+        "completion_tokens": 148,
+        "prompt_tokens": 113,
+        "total_tokens": 261,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 2638,
+      "error": null
+    }
+  ],
+  "summary": {
+    "n": 10,
+    "errors": 0,
+    "mean_predicted_per_second_weighted": 64.246,
+    "median_predicted_per_second_weighted": 55.615,
+    "total_predicted_tokens": 4665.0,
+    "total_predicted_seconds": 77.133965,
+    "aggregate_predicted_tokens_per_second": 60.479,
+    "mean_prompt_per_second": 128.741,
+    "mean_draft_acceptance_rate": 0.5251,
+    "draft_fields_present": true,
+    "draft_acceptance_overall": 0.4654,
+    "sha256": [
+      "91ceb9a9679b75efbeddc9950e1ff304ab9219f06a4a9560b0f8ce7c2d759d1f",
+      "d52e02e7e480a69a3d6252deb6ffe49086eaa0c02b09b4b8b82cb96ee6d90303",
+      "bd5215351ffdaf574b4dd8b2db5f3d3816742d7717ea1548792c2b9ec323aebe",
+      "43c778702794a128e2d1617f7fd092c6a9c8d27bbc0b5bc092063b3e76f085e9",
+      "f5948dd9cd3ba971b7482182fbcc9e26c03b6f6fd320bbf9cbe9c01b9054a8fb",
+      "3df28e510d016a1c9239f4fa8d987a17fe03b707b05bce63e066beceaf9f18d6",
+      "ccc226fd29e44bb6ff149b37062e0b4bc7cd8c47254367fb6fcc11bf3d02f1a2",
+      "a32b2b52229d4ce638270c8a228dd4467c23b2d92129e6cbfddd49943beded61",
+      "3323da95f1212caaf2453c878f4d0cc399719ab2387dd9290e2be28596a8c33f",
+      "8149ed4a7212789ef08968c1b653a013554fa4455298e96aad54d3a671d335a7"
+    ],
+    "label": "dflash2-nmax4-c4",
+    "model": "qwen4-35b-a3b-dflash2",
+    "elapsed_s": 23.179
+  }
+}

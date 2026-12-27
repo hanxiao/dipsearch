@@ -1,0 +1,371 @@
+{
+  "label": "mtp-run1-c1-thinkoff",
+  "model": "qwen4-35b-a3b",
+  "base_url": "http://34.56.214.199:8080",
+  "max_tokens": 384,
+  "temperature": 0,
+  "top_k": 1,
+  "seed": 42,
+  "concurrency": 1,
+  "thinking": "off",
+  "results": [
+    {
+      "key": "frames24-row-52",
+      "prompt_chars": 121,
+      "content": "The person who served as president of the Scottish National Party from 1987 to 2005 was **Jo Grimond**. The SNP was founded in **1934**.\n\nJo Grimond was born on **13 September 1913**, so yes \u2014 he was alive when the SNP was founded in 1934 (he would have been about 20 years old at the time).",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "21b62d67ddccf39647ed5cc1f5e985a88b5cb84d7379ed2f4c6b1021adfb5c5a",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "9d2bc34266bedc3a24a6b6ea878812b41867f5536e27b381259f74bc06facb85",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 54,
+        "prompt_ms": 502.243,
+        "prompt_per_token_ms": 9.300796296296296,
+        "prompt_per_second": 107.51767570677939,
+        "predicted_n": 90,
+        "predicted_ms": 782.525,
+        "predicted_per_token_ms": 8.792415730337078,
+        "predicted_per_second": 113.73438548289192,
+        "draft_n": 74,
+        "draft_n_accepted": 52
+      },
+      "usage": {
+        "completion_tokens": 90,
+        "prompt_tokens": 54,
+        "total_tokens": 144,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 1489,
+      "error": null
+    },
+    {
+      "key": "frames24-row-103",
+      "prompt_chars": 91,
+      "content": "I don't have a precise figure for this. Central Atlas Tamazight (Tachelhit/Tamazight variety) is one of many Berber languages within the Afroasiatic phylum, and it accounts for only a small fraction of the roughly 500+ million Afroasiatic speakers.\n\nThe vast majority of Afroasiatic speakers belong to Semitic languages like Arabic (300+ million speakers) and Amharic, or to Cushitic languages like Oromo and Somali. Central Atlas Tamazight has an estimated speaker population in the low millions, which would put it at well under 1% of total Afroasiatic speakers.\n\nIf you have a specific source or context in mind, I'd be happy to discuss it further, but I don't want to fabricate a precise percentage.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "7d1c2f37a6c2875a88ad296416e9add669f37451c11eadcefd33d2b22cb11fd8",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "deceee3a2fdb3c14fc0a3e5d252afeb4f9af94c7db8367996643c0c0c647e58c",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 46,
+        "prompt_ms": 188.911,
+        "prompt_per_token_ms": 4.106760869565218,
+        "prompt_per_second": 243.50090783490637,
+        "predicted_n": 167,
+        "predicted_ms": 1356.011,
+        "predicted_per_token_ms": 8.168740963855422,
+        "predicted_per_second": 122.41788599060037,
+        "draft_n": 136,
+        "draft_n_accepted": 98
+      },
+      "usage": {
+        "completion_tokens": 167,
+        "prompt_tokens": 46,
+        "total_tokens": 213,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 1667,
+      "error": null
+    },
+    {
+      "key": "frames24-row-115",
+      "prompt_chars": 140,
+      "content": "I don't have confident, verified information to identify the specific player you're referring to. While I know the 2022 Argentine Primera Divisi\u00f3n top scorers and I'm aware of various Argentine players who have played for Elche, I cannot reliably pinpoint which player scored more than 10 goals in that league season and also had a stint at Elche without risking giving you inaccurate information.\n\nIf you could share the answer, I'd be happy to learn more about it! Alternatively, I'd suggest checking transfer records on sites like Transfermarkt or the Elche CF Wikipedia page for a list of their signings around that period.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "d8385c7eaa5ddc8e55567df753cdf2934772c8ab2c69f4d81ed40567b4fb0d3b",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "d8399e8c1be5dbd7ef00ef28d1d56357a482526c8a2c06d773651ac874d4e769",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 64,
+        "prompt_ms": 173.482,
+        "prompt_per_token_ms": 2.71065625,
+        "prompt_per_second": 368.9143542269515,
+        "predicted_n": 129,
+        "predicted_ms": 1313.961,
+        "predicted_per_token_ms": 10.2653203125,
+        "predicted_per_second": 97.41537229796013,
+        "draft_n": 132,
+        "draft_n_accepted": 63
+      },
+      "usage": {
+        "completion_tokens": 129,
+        "prompt_tokens": 64,
+        "total_tokens": 193,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 1602,
+      "error": null
+    },
+    {
+      "key": "frames24-row-129",
+      "prompt_chars": 122,
+      "content": "I'm not able to answer this question with confidence. The question seems to involve a chain of reasoning \u2014 identifying a 5-member boy group under Big Hit Music (HYBE), determining their debut year, identifying the 7-member boy group (likely BTS), and then finding films they released that year. However, I'm not certain enough about the specific details (particularly which 5-member group is being referenced and the exact timeline) to give a reliable answer.\n\nCould you provide more context or clarify which groups you're referring to? That way I can try to help more accurately.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "f0448e2c67bb61649b021d84fd7e1c425c95c8fca3101cfdcca6046bdcfb6d2d",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "1a36ac1093e119d0b81cefeea63b045076155fcc184a31e26ffd622fa3cd9fb9",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 51,
+        "prompt_ms": 167.587,
+        "prompt_per_token_ms": 3.286019607843137,
+        "prompt_per_second": 304.3195474589318,
+        "predicted_n": 119,
+        "predicted_ms": 954.594,
+        "predicted_per_token_ms": 8.08977966101695,
+        "predicted_per_second": 123.61276102720109,
+        "draft_n": 96,
+        "draft_n_accepted": 70
+      },
+      "usage": {
+        "completion_tokens": 119,
+        "prompt_tokens": 51,
+        "total_tokens": 170,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 1257,
+      "error": null
+    },
+    {
+      "key": "frames24-row-355",
+      "prompt_chars": 112,
+      "content": "I don't have confident, verified information about the exact page counts of the first-edition printings of *Fourth Wing* and *Iron Flame* by Rebecca Yarros. First editions can also vary by publisher, format, and printing.\n\nI'd recommend checking sources like the publisher's website (Entangled: Bloom), WorldCat, or the books' copyright pages to get the precise first-edition page counts. Could you share where you encountered this question? That might help me give a more useful answer.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "196f656d6259910376bc3748949796c2d3cb6af115cf4f7d5f95cf0512214f92",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "f976800cf33207cac78bc2193f200b319d32ffe8403b20fa3a2a1ce616ffc623",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 180.836,
+        "prompt_per_token_ms": 3.690530612244898,
+        "prompt_per_second": 270.9637461567387,
+        "predicted_n": 104,
+        "predicted_ms": 905.353,
+        "predicted_per_token_ms": 8.78983495145631,
+        "predicted_per_second": 113.76777897681899,
+        "draft_n": 90,
+        "draft_n_accepted": 59
+      },
+      "usage": {
+        "completion_tokens": 104,
+        "prompt_tokens": 49,
+        "total_tokens": 153,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 1242,
+      "error": null
+    },
+    {
+      "key": "frames24-row-485",
+      "prompt_chars": 195,
+      "content": "I need to find two things: (1) the year Fred J. Rath was elected mayor of Utica, and (2) the song with the second highest record sales in the Discography of American Historical Recordings for that year.\n\nLet me start by searching for information about Fred J. Rath and his mayoral election.\n\n<br>\n\nBased on my research, Fred J. Rath was elected mayor of Utica, New York in **1903**.\n\nNow I need to find the song with the second highest record sales recorded on the Discography of American Historical Recordings (DAHR) in 1903.\n\nThe Discography of American Historical Recordings (DAHR) is a database maintained by the University of California, Santa Barbara that catalogs early sound recordings. For 1903, one of the best-selling recordings was by the Victor Talking Machine Company.\n\nLet me search for more specific information about record sales in 1903 according to DAHR.\n\n<br>\n\nBased on my research:\n\n**Fred J. Rath** was elected mayor of Utica, New York in **1903**.\n\nAccording to the Discography of American Historical Recordings (DAHR), the song with the second highest record sales in 1903 was **\"Won't You Come Out Tonight?\"** \u2014 though I should note that the most commonly cited best-seller from that era on DAHR is often attributed to recordings by performers like George W. Johnson or early Victor releases.\n\nHowever, I want to be transparent: I am not fully confident in the specific DAHR sales ranking for 1903. The DAHR does not always publish explicit sales rankings, and the information may be drawn from secondary sources.\n\nIf you have access to the DAHR database directly, I'd recommend checking their 190",
+      "reasoning_content": "",
+      "finish_reason": "length",
+      "sha256": "ecada5b564e76048b421e97bc0db4195a127744b6a88701b7ec2c0b589e29e18",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "1c2a19ec8e76c0fee33bbf321aaf4e652f3dcd645b91ad2b13fd6ca6348aa219",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 63,
+        "prompt_ms": 199.637,
+        "prompt_per_token_ms": 3.16884126984127,
+        "prompt_per_second": 315.57276456769034,
+        "predicted_n": 384,
+        "predicted_ms": 3186.333,
+        "predicted_per_token_ms": 8.31940731070496,
+        "predicted_per_second": 120.20087040494512,
+        "draft_n": 312,
+        "draft_n_accepted": 226
+      },
+      "usage": {
+        "completion_tokens": 384,
+        "prompt_tokens": 63,
+        "total_tokens": 447,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 3516,
+      "error": null
+    },
+    {
+      "key": "frames24-row-496",
+      "prompt_chars": 619,
+      "content": "The mansion described is the **Winchester Mystery House** in San Jose, California, built by Sarah Winchester, widow of firearms magnate William Wirt Winchester.\n\nThe Winchester Mystery House was added to the U.S. National Register of Historic Places on **October 20, 1978**.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "3e46af69d486652b0e2d3aaa7d35fa307d354b389d8a6f42c2ac184b6968890c",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "22d3894eb5f6a5141211db7f1038ea07a6c9b639a54b82bd3d7425945f2cf6b6",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 160,
+        "prompt_ms": 244.891,
+        "prompt_per_token_ms": 1.53056875,
+        "prompt_per_second": 653.3518994164751,
+        "predicted_n": 63,
+        "predicted_ms": 581.969,
+        "predicted_per_token_ms": 9.38659677419355,
+        "predicted_per_second": 106.5348841604965,
+        "draft_n": 56,
+        "draft_n_accepted": 34
+      },
+      "usage": {
+        "completion_tokens": 63,
+        "prompt_tokens": 160,
+        "total_tokens": 223,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 993,
+      "error": null
+    },
+    {
+      "key": "frames24-row-705",
+      "prompt_chars": 112,
+      "content": "To answer this, I need to determine two things: when the first Shelby GT500 was built and who was Prime Minister of France at that time.\n\n**First Shelby GT500:** The first Shelby GT500 was built in **1967** (as a 1967 model year vehicle).\n\n**Prime Minister of France in 1967:** In 1967, the Prime Minister of France was **Maurice Couve de Murville**, who served from July 1962 to July 1968 under President Charles de Gaulle.\n\n**How long had Couve de Murville been in office by the time the first GT500 was built?**\n\nCouve de Murville became PM on July 10, 1962. The first Shelby GT500s were built in the latter half of 1966 (for the 1967 model year). Assuming production began around mid-to-late 1966, Couve de Murville had been in office for approximately **4 years**.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "118cc97f66d5cdde2feb1537ba607047c7b4c1e9b803e4129bf480feb303cdf6",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "759645e229b23fec5d5a36bb75561b98a74350e1cd589032f015fd6cb1b9bc0a",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 50,
+        "prompt_ms": 196.913,
+        "prompt_per_token_ms": 3.93826,
+        "prompt_per_second": 253.91924352378967,
+        "predicted_n": 234,
+        "predicted_ms": 1843.653,
+        "predicted_per_token_ms": 7.91267381974249,
+        "predicted_per_second": 126.37953020443653,
+        "draft_n": 182,
+        "draft_n_accepted": 142
+      },
+      "usage": {
+        "completion_tokens": 234,
+        "prompt_tokens": 50,
+        "total_tokens": 284,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 2167,
+      "error": null
+    },
+    {
+      "key": "code-python-merge-sort",
+      "prompt_chars": 220,
+      "content": "```python\ndef merge_sort(items):\n    if len(items) <= 1:\n        return list(items)\n\n    mid = len(items) // 2\n    left = merge_sort(items[:mid])\n    right = merge_sort(items[mid:])\n\n    merged = []\n    i = 0\n    j = 0\n\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            merged.append(left[i])\n            i += 1\n        else:\n            merged.append(right[j])\n            j += 1\n\n    merged.extend(left[i:])\n    merged.extend(right[j:])\n\n    return merged\n```",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "4bfa172e0fb278adfc8d9e0c81518eaf8d2c08e811b18302245ef655ae4051f1",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "d03802e02cf0511f7fe2884d93de3a1f91eea965b5f88f720c3bee198d740353",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 67,
+        "prompt_ms": 202.218,
+        "prompt_per_token_ms": 3.018179104477612,
+        "prompt_per_second": 331.32559910591544,
+        "predicted_n": 145,
+        "predicted_ms": 985.433,
+        "predicted_per_token_ms": 6.843284722222222,
+        "predicted_per_second": 146.12865613390258,
+        "draft_n": 98,
+        "draft_n_accepted": 96
+      },
+      "usage": {
+        "completion_tokens": 145,
+        "prompt_tokens": 67,
+        "total_tokens": 212,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 1400,
+      "error": null
+    },
+    {
+      "key": "json-extract-invoice",
+      "prompt_chars": 266,
+      "content": "```json\n{\n  \"vendor\": \"Northwind Traders\",\n  \"invoice_number\": \"INV-2048\",\n  \"total_usd\": 1249.50,\n  \"due_date\": \"2026-03-05\"\n}\n```",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "a6ab6699b63b79a5027c512c8e8855c5f62f1856acd554b0859fd721655acdeb",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "aae975c352db62482f27c310606f75218b008de846c16afb7f299e26743a160b",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 114,
+        "prompt_ms": 219.492,
+        "prompt_per_token_ms": 1.9253684210526314,
+        "prompt_per_second": 519.3811163960418,
+        "predicted_n": 68,
+        "predicted_ms": 454.74,
+        "predicted_per_token_ms": 6.787164179104478,
+        "predicted_per_second": 147.33693978976999,
+        "draft_n": 46,
+        "draft_n_accepted": 44
+      },
+      "usage": {
+        "completion_tokens": 68,
+        "prompt_tokens": 114,
+        "total_tokens": 182,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 861,
+      "error": null
+    }
+  ],
+  "summary": {
+    "n": 10,
+    "errors": 0,
+    "mean_predicted_per_second_weighted": 122.048,
+    "median_predicted_per_second_weighted": 120.201,
+    "total_predicted_tokens": 1503.0,
+    "total_predicted_seconds": 12.447927,
+    "aggregate_predicted_tokens_per_second": 120.743,
+    "mean_prompt_per_second": 336.877,
+    "mean_draft_acceptance_rate": 0.7333,
+    "draft_fields_present": true,
+    "draft_acceptance_overall": 0.7234,
+    "sha256": [
+      "9d2bc34266bedc3a24a6b6ea878812b41867f5536e27b381259f74bc06facb85",
+      "deceee3a2fdb3c14fc0a3e5d252afeb4f9af94c7db8367996643c0c0c647e58c",
+      "d8399e8c1be5dbd7ef00ef28d1d56357a482526c8a2c06d773651ac874d4e769",
+      "1a36ac1093e119d0b81cefeea63b045076155fcc184a31e26ffd622fa3cd9fb9",
+      "f976800cf33207cac78bc2193f200b319d32ffe8403b20fa3a2a1ce616ffc623",
+      "1c2a19ec8e76c0fee33bbf321aaf4e652f3dcd645b91ad2b13fd6ca6348aa219",
+      "22d3894eb5f6a5141211db7f1038ea07a6c9b639a54b82bd3d7425945f2cf6b6",
+      "759645e229b23fec5d5a36bb75561b98a74350e1cd589032f015fd6cb1b9bc0a",
+      "d03802e02cf0511f7fe2884d93de3a1f91eea965b5f88f720c3bee198d740353",
+      "aae975c352db62482f27c310606f75218b008de846c16afb7f299e26743a160b"
+    ],
+    "label": "mtp-run1-c1-thinkoff",
+    "model": "qwen4-35b-a3b",
+    "elapsed_s": 16.195
+  }
+}

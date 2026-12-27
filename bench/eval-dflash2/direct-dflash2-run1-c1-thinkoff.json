@@ -1,0 +1,371 @@
+{
+  "label": "dflash2-run1-c1-thinkoff",
+  "model": "qwen4-35b-a3b-dflash2",
+  "base_url": "http://34.56.214.199:8080",
+  "max_tokens": 384,
+  "temperature": 0,
+  "top_k": 1,
+  "seed": 42,
+  "concurrency": 1,
+  "thinking": "off",
+  "results": [
+    {
+      "key": "frames24-row-52",
+      "prompt_chars": 121,
+      "content": "The person who served as president of the Scottish National Party (SNP) from 1987 to 2005 was **Gordon Wilson**. The SNP was founded in **1934**.\n\nGordon Wilson was born on **24 February 1918**, so yes \u2014 he was alive when the SNP was founded in 1934. He would have been 16 years old at the time.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "5c1ff575a9ebae0d2c161d7096a102ddd72382f3f6c147d608fd23a1b2797c09",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "8ded56247b27f0d1fd71317c5f140fa2a9edcf1209629f24d4582841a24dccc8",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 54,
+        "prompt_ms": 465.14,
+        "prompt_per_token_ms": 8.613703703703704,
+        "prompt_per_second": 116.09407920196071,
+        "predicted_n": 93,
+        "predicted_ms": 779.759,
+        "predicted_per_token_ms": 8.475641304347826,
+        "predicted_per_second": 117.9851723417107,
+        "draft_n": 182,
+        "draft_n_accepted": 66
+      },
+      "usage": {
+        "completion_tokens": 93,
+        "prompt_tokens": 54,
+        "total_tokens": 147,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 1363,
+      "error": null
+    },
+    {
+      "key": "frames24-row-103",
+      "prompt_chars": 91,
+      "content": "I don't have a precise figure for this. Central Atlas Tamazight (Tachelhit/Tamazight) is one of the smaller branches within the Afroasiatic phylum, which includes very large languages like Arabic (~300+ million speakers), Hausa, Amharic, Oromo, Somali, and others.\n\nGiven that the total number of Afroasiatic speakers is well over 500 million, and Central Atlas Tamazight has roughly 4\u20137 million speakers, it would account for well under 1\u20132% of all Afroasiatic speakers.\n\nHowever, I don't have a specific, verified 2024 statistic to cite for this exact percentage. If you need a precise figure, I'd recommend checking sources like Ethnologue or the relevant national census data from Morocco or Algeria.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "25a7e1743bb43b3b21e31f293b58c0432a9809f8e9abe65d516c69d3cfae9200",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "5791e696e98fafe31805f97d03e5a68f997f0d7d14d72ff6b11d662c94311376",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 46,
+        "prompt_ms": 186.278,
+        "prompt_per_token_ms": 4.049521739130435,
+        "prompt_per_second": 246.94274149389622,
+        "predicted_n": 172,
+        "predicted_ms": 1685.977,
+        "predicted_per_token_ms": 9.859514619883042,
+        "predicted_per_second": 101.42487115779159,
+        "draft_n": 420,
+        "draft_n_accepted": 111
+      },
+      "usage": {
+        "completion_tokens": 172,
+        "prompt_tokens": 46,
+        "total_tokens": 218,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 2064,
+      "error": null
+    },
+    {
+      "key": "frames24-row-115",
+      "prompt_chars": 140,
+      "content": "I don't have confident, specific information to answer this question accurately. While I know about players who scored heavily in the 2022 Argentine Primera Divisi\u00f3n season (such as players from River Plate, Boca Juniors, and other clubs), I cannot reliably identify which of those players also went on to play for Elche CF in Spain's La Liga.\n\nIf you have a source or additional context, I'd be happy to discuss it further. Otherwise, I'd recommend checking transfer records or Elche CF's squad history for the 2023\u201324 or 2024\u201325 season to find the answer.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "9673b99d3178b23384780060fb1a9777571388d67457c9e0e1fef3d36e9d68b9",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "f20d04179148e95d989b16eb40a8ac1c8461248d74965110a59a2f967ea2ca3d",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 64,
+        "prompt_ms": 176.924,
+        "prompt_per_token_ms": 2.7644375,
+        "prompt_per_second": 361.73724311003593,
+        "predicted_n": 132,
+        "predicted_ms": 1589.277,
+        "predicted_per_token_ms": 12.131885496183207,
+        "predicted_per_second": 82.42741825370908,
+        "draft_n": 399,
+        "draft_n_accepted": 74
+      },
+      "usage": {
+        "completion_tokens": 132,
+        "prompt_tokens": 64,
+        "total_tokens": 196,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 1977,
+      "error": null
+    },
+    {
+      "key": "frames24-row-129",
+      "prompt_chars": 122,
+      "content": "I'm not confident I can identify the specific films you're referring to with certainty. Could you clarify which company and groups you have in mind? That way I can make sure I give you accurate information rather than guess incorrectly.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "adb7e397c71dcfc4ebf7a2dcbd3f7b694402b3ba6d9e565854eda14694c485f8",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "df887bdff0f0bd6250a5f8b2b209c5fa97b9b639057de9a76c5a2dd26bc0c887",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 51,
+        "prompt_ms": 169.635,
+        "prompt_per_token_ms": 3.3261764705882353,
+        "prompt_per_second": 300.6455035812185,
+        "predicted_n": 46,
+        "predicted_ms": 523.658,
+        "predicted_per_token_ms": 11.636844444444446,
+        "predicted_per_second": 85.93394925695779,
+        "draft_n": 133,
+        "draft_n_accepted": 26
+      },
+      "usage": {
+        "completion_tokens": 46,
+        "prompt_tokens": 51,
+        "total_tokens": 97,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 824,
+      "error": null
+    },
+    {
+      "key": "frames24-row-355",
+      "prompt_chars": 112,
+      "content": "I don't have reliable enough information to give you a confident answer about the exact page counts of the first-edition printings of *Fourth Wing* and *Iron Flame* by Rebecca Yarros. First editions can sometimes differ in page count from later printings, and I don't want to provide inaccurate numbers.\n\nI'd recommend checking sources like the publisher's website (Entangled: Bloom), WorldCat, or the Library of Congress catalog for precise first-edition page counts.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "ade1d474ea38bad8a4d71778e89d0073d159c591ee1a4cb90eebba983ccc2cb2",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "f54209db12cbdf4f36664b253cac6adf62315f45882fff5c41122786f59b6a6f",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 168.354,
+        "prompt_per_token_ms": 3.435795918367347,
+        "prompt_per_second": 291.05337562517076,
+        "predicted_n": 98,
+        "predicted_ms": 1068.206,
+        "predicted_per_token_ms": 11.012432989690721,
+        "predicted_per_second": 90.80645493472234,
+        "draft_n": 266,
+        "draft_n_accepted": 59
+      },
+      "usage": {
+        "completion_tokens": 98,
+        "prompt_tokens": 49,
+        "total_tokens": 147,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 1362,
+      "error": null
+    },
+    {
+      "key": "frames24-row-485",
+      "prompt_chars": 195,
+      "content": "I need to find two things: (1) the year Fred J. Rath was elected mayor of Utica, and (2) the song with the second highest record sales in the Discography of American Historical Recordings for that year.\n\nLet me start by searching for Fred J. Rath and his mayoral election.\n\n<web_search>Fred J. Rath mayor Utica elected year</web_search>",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "ad7ccfadfc1f987320e312ef58d7713169a52e7635541fd1ccd20bf1d7625e17",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "3696ba9e194447a38c77a880ada319c128a7d906ac5bb8752d8dc0d1f4957981",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 63,
+        "prompt_ms": 203.944,
+        "prompt_per_token_ms": 3.237206349206349,
+        "prompt_per_second": 308.90832777625235,
+        "predicted_n": 84,
+        "predicted_ms": 616.471,
+        "predicted_per_token_ms": 7.4273614457831325,
+        "predicted_per_second": 134.63731465064862,
+        "draft_n": 154,
+        "draft_n_accepted": 61
+      },
+      "usage": {
+        "completion_tokens": 84,
+        "prompt_tokens": 63,
+        "total_tokens": 147,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 958,
+      "error": null
+    },
+    {
+      "key": "frames24-row-496",
+      "prompt_chars": 619,
+      "content": "The mansion described is the **Winchester Mystery House** in San Jose, California, built by Sarah Winchester, widow of firearms magnate William Wirt Winchester.\n\nThe Winchester Mystery House was added to the U.S. National Register of Historic Places on **August 19, 1975**.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "e7234a89351aaa7f8546d3504738b70009eac56f6203c8d27e4492af73445093",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "f105af475d1612013a7766dcf163d51b17aff7d6ddc56370146207415a7c6d73",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 160,
+        "prompt_ms": 249.13,
+        "prompt_per_token_ms": 1.5570625,
+        "prompt_per_second": 642.2349777224742,
+        "predicted_n": 63,
+        "predicted_ms": 555.626,
+        "predicted_per_token_ms": 8.961709677419355,
+        "predicted_per_second": 111.5858509141041,
+        "draft_n": 133,
+        "draft_n_accepted": 43
+      },
+      "usage": {
+        "completion_tokens": 63,
+        "prompt_tokens": 160,
+        "total_tokens": 223,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 988,
+      "error": null
+    },
+    {
+      "key": "frames24-row-705",
+      "prompt_chars": 112,
+      "content": "To answer this, I need to determine two things: when the first Shelby GT500 was built and who was the French Prime Minister at that time.\n\n**First Shelby GT500:** The first Shelby GT500 was built in **1967** (as a 1967 model year vehicle).\n\n**Prime Minister of France in 1967:** In 1967, the Prime Minister of France was **Maurice Couve de Murville**, who served from July 1962 to July 1968 under President Charles de Gaulle.\n\n**How long had Couve de Murville been in office by the time the first GT500 was built?**\n\nCouve de Murville became PM on **July 10, 1962**. The first Shelby GT500s were built in **early-to-mid 1966** (for the 1967 model year, production began in 1966).\n\nFrom July 1962 to roughly early 1966, that's approximately **3.5 years** \u2014 so about **3 years** (or roughly 3\u20134 years depending on the exact month of the first GT500's production).\n\nThe answer is approximately **3 to 4 years**.",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "f009661c317868f7cd3072abf66bfd6692e43cfd8b430d7b2fd5e370388c4cd2",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "3bb1b5bbd0ad83a0dbe5d8f9d9932656d0814469aae2a5b22409cb65c45f7bbd",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 50,
+        "prompt_ms": 202.965,
+        "prompt_per_token_ms": 4.0593,
+        "prompt_per_second": 246.34789249377974,
+        "predicted_n": 285,
+        "predicted_ms": 2319.367,
+        "predicted_per_token_ms": 8.166785211267607,
+        "predicted_per_second": 122.44720218921799,
+        "draft_n": 574,
+        "draft_n_accepted": 202
+      },
+      "usage": {
+        "completion_tokens": 285,
+        "prompt_tokens": 50,
+        "total_tokens": 335,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 2668,
+      "error": null
+    },
+    {
+      "key": "code-python-merge-sort",
+      "prompt_chars": 220,
+      "content": "```python\ndef merge_sort(items):\n    if len(items) <= 1:\n        return list(items)\n\n    mid = len(items) // 2\n    left = merge_sort(items[:mid])\n    right = merge_sort(items[mid:])\n\n    merged = []\n    i = 0\n    j = 0\n\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            merged.append(left[i])\n            i += 1\n        else:\n            merged.append(right[j])\n            j += 1\n\n    merged.extend(left[i:])\n    merged.extend(right[j:])\n\n    return merged\n```",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "4bfa172e0fb278adfc8d9e0c81518eaf8d2c08e811b18302245ef655ae4051f1",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "d03802e02cf0511f7fe2884d93de3a1f91eea965b5f88f720c3bee198d740353",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 67,
+        "prompt_ms": 204.94,
+        "prompt_per_token_ms": 3.058805970149254,
+        "prompt_per_second": 326.92495364496926,
+        "predicted_n": 145,
+        "predicted_ms": 567.757,
+        "predicted_per_token_ms": 3.942756944444444,
+        "predicted_per_second": 253.62963380460306,
+        "draft_n": 140,
+        "draft_n_accepted": 124
+      },
+      "usage": {
+        "completion_tokens": 145,
+        "prompt_tokens": 67,
+        "total_tokens": 212,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 999,
+      "error": null
+    },
+    {
+      "key": "json-extract-invoice",
+      "prompt_chars": 266,
+      "content": "```json\n{\n  \"vendor\": \"Northwind Traders\",\n  \"invoice_number\": \"INV-2048\",\n  \"total_usd\": 1249.50,\n  \"due_date\": \"2026-03-05\"\n}\n```",
+      "reasoning_content": "",
+      "finish_reason": "stop",
+      "sha256": "a6ab6699b63b79a5027c512c8e8855c5f62f1856acd554b0859fd721655acdeb",
+      "reasoning_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_sha256": "aae975c352db62482f27c310606f75218b008de846c16afb7f299e26743a160b",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 114,
+        "prompt_ms": 225.057,
+        "prompt_per_token_ms": 1.9741842105263157,
+        "prompt_per_second": 506.53834361961646,
+        "predicted_n": 68,
+        "predicted_ms": 248.26,
+        "predicted_per_token_ms": 3.705373134328358,
+        "predicted_per_second": 269.87835333924113,
+        "draft_n": 63,
+        "draft_n_accepted": 58
+      },
+      "usage": {
+        "completion_tokens": 68,
+        "prompt_tokens": 114,
+        "total_tokens": 182,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "wall_ms": 608,
+      "error": null
+    }
+  ],
+  "summary": {
+    "n": 10,
+    "errors": 0,
+    "mean_predicted_per_second_weighted": 135.342,
+    "median_predicted_per_second_weighted": 117.985,
+    "total_predicted_tokens": 1186.0,
+    "total_predicted_seconds": 10.039678,
+    "aggregate_predicted_tokens_per_second": 118.131,
+    "mean_prompt_per_second": 334.743,
+    "mean_draft_acceptance_rate": 0.4107,
+    "draft_fields_present": true,
+    "draft_acceptance_overall": 0.3344,
+    "sha256": [
+      "8ded56247b27f0d1fd71317c5f140fa2a9edcf1209629f24d4582841a24dccc8",
+      "5791e696e98fafe31805f97d03e5a68f997f0d7d14d72ff6b11d662c94311376",
+      "f20d04179148e95d989b16eb40a8ac1c8461248d74965110a59a2f967ea2ca3d",
+      "df887bdff0f0bd6250a5f8b2b209c5fa97b9b639057de9a76c5a2dd26bc0c887",
+      "f54209db12cbdf4f36664b253cac6adf62315f45882fff5c41122786f59b6a6f",
+      "3696ba9e194447a38c77a880ada319c128a7d906ac5bb8752d8dc0d1f4957981",
+      "f105af475d1612013a7766dcf163d51b17aff7d6ddc56370146207415a7c6d73",
+      "3bb1b5bbd0ad83a0dbe5d8f9d9932656d0814469aae2a5b22409cb65c45f7bbd",
+      "d03802e02cf0511f7fe2884d93de3a1f91eea965b5f88f720c3bee198d740353",
+      "aae975c352db62482f27c310606f75218b008de846c16afb7f299e26743a160b"
+    ],
+    "label": "dflash2-run1-c1-thinkoff",
+    "model": "qwen4-35b-a3b-dflash2",
+    "elapsed_s": 13.814
+  }
+}

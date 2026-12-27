@@ -1,0 +1,548 @@
+{
+  "models": {
+    "mtp": "qwen4-35b-a3b",
+    "dflash2": "qwen4-35b-a3b-dflash2"
+  },
+  "inputs": {
+    "mtp_p1": "bench/eval-dflash2/frames24-mtp-p1.json",
+    "dflash2_p1": "bench/eval-dflash2/frames24-dflash2-p1.json",
+    "dflash2_p2": "bench/eval-dflash2/frames24-dflash2-p2.json",
+    "mtp_p2": "bench/eval-dflash2/frames24-mtp-p2.json"
+  },
+  "per_pass": {
+    "mtp_p1": {
+      "model": "qwen4-35b-a3b",
+      "file": "bench/eval-dflash2/frames24-mtp-p1.json",
+      "n": 24,
+      "answered": 22,
+      "errors": 2,
+      "timeouts": 2,
+      "judge_errors": 0,
+      "judged": 22,
+      "correct": 21,
+      "accuracy_pct": 87.5,
+      "answered_accuracy_pct": 95.5,
+      "median_latency_ms": 40343.5,
+      "mean_latency_ms": 61020.4,
+      "p90_latency_ms": 75202,
+      "mean_turns": 4.27,
+      "median_turns": 4.0,
+      "mean_tool_calls": 5.77,
+      "mean_prompt_tokens": 32961.5,
+      "mean_completion_tokens": 1730.8,
+      "mean_cached_tokens": 27370.5,
+      "mean_mcp_tool_ms": 13274.7,
+      "mean_llm_wall_ms": 47745.6,
+      "median_llm_wall_ms": 33309.0,
+      "effective_llm_tok_s": 36.2,
+      "mean_latency_excl_mcp_ms": 47745.6,
+      "median_latency_excl_mcp_ms": 33309.0,
+      "mean_completion_tokens_per_s": 36.2
+    },
+    "dflash2_p1": {
+      "model": "qwen4-35b-a3b-dflash2",
+      "file": "bench/eval-dflash2/frames24-dflash2-p1.json",
+      "n": 24,
+      "answered": 21,
+      "errors": 3,
+      "timeouts": 3,
+      "judge_errors": 0,
+      "judged": 21,
+      "correct": 19,
+      "accuracy_pct": 79.2,
+      "answered_accuracy_pct": 90.5,
+      "median_latency_ms": 42313,
+      "mean_latency_ms": 44355.8,
+      "p90_latency_ms": 73817,
+      "mean_turns": 4.05,
+      "median_turns": 4,
+      "mean_tool_calls": 4.95,
+      "mean_prompt_tokens": 27604.8,
+      "mean_completion_tokens": 1200.7,
+      "mean_cached_tokens": 22808.9,
+      "mean_mcp_tool_ms": 9411.1,
+      "mean_llm_wall_ms": 34944.6,
+      "median_llm_wall_ms": 35789,
+      "effective_llm_tok_s": 34.4,
+      "mean_latency_excl_mcp_ms": 34944.6,
+      "median_latency_excl_mcp_ms": 35789,
+      "mean_completion_tokens_per_s": 34.4
+    },
+    "dflash2_p2": {
+      "model": "qwen4-35b-a3b-dflash2",
+      "file": "bench/eval-dflash2/frames24-dflash2-p2.json",
+      "n": 24,
+      "answered": 21,
+      "errors": 3,
+      "timeouts": 3,
+      "judge_errors": 0,
+      "judged": 21,
+      "correct": 19,
+      "accuracy_pct": 79.2,
+      "answered_accuracy_pct": 90.5,
+      "median_latency_ms": 49941,
+      "mean_latency_ms": 60779.5,
+      "p90_latency_ms": 120015,
+      "mean_turns": 4.29,
+      "median_turns": 4,
+      "mean_tool_calls": 5.71,
+      "mean_prompt_tokens": 32159,
+      "mean_completion_tokens": 1661.4,
+      "mean_cached_tokens": 26113.9,
+      "mean_mcp_tool_ms": 12618.3,
+      "mean_llm_wall_ms": 48161.1,
+      "median_llm_wall_ms": 36026,
+      "effective_llm_tok_s": 34.5,
+      "mean_latency_excl_mcp_ms": 48161.1,
+      "median_latency_excl_mcp_ms": 36026,
+      "mean_completion_tokens_per_s": 34.5
+    },
+    "mtp_p2": {
+      "model": "qwen4-35b-a3b",
+      "file": "bench/eval-dflash2/frames24-mtp-p2.json",
+      "n": 24,
+      "answered": 20,
+      "errors": 4,
+      "timeouts": 4,
+      "judge_errors": 0,
+      "judged": 20,
+      "correct": 18,
+      "accuracy_pct": 75.0,
+      "answered_accuracy_pct": 90.0,
+      "median_latency_ms": 39266.5,
+      "mean_latency_ms": 52760.2,
+      "p90_latency_ms": 87220,
+      "mean_turns": 4.3,
+      "median_turns": 4.0,
+      "mean_tool_calls": 5.7,
+      "mean_prompt_tokens": 29508.2,
+      "mean_completion_tokens": 1360,
+      "mean_cached_tokens": 23901.3,
+      "mean_mcp_tool_ms": 14201.5,
+      "mean_llm_wall_ms": 38558.7,
+      "median_llm_wall_ms": 30235.5,
+      "effective_llm_tok_s": 35.3,
+      "mean_latency_excl_mcp_ms": 38558.7,
+      "median_latency_excl_mcp_ms": 30235.5,
+      "mean_completion_tokens_per_s": 35.3
+    }
+  },
+  "pooled": {
+    "mtp": {
+      "model": "qwen4-35b-a3b",
+      "n": 48,
+      "answered": 42,
+      "errors": 6,
+      "timeouts": 6,
+      "judge_errors": 0,
+      "judged": 42,
+      "correct": 39,
+      "accuracy_pct": 81.2,
+      "answered_accuracy_pct": 92.9,
+      "median_latency_ms": 39637.5,
+      "mean_latency_ms": 57087.0,
+      "p90_latency_ms": 87220,
+      "mean_turns": 4.29,
+      "median_turns": 4.0,
+      "mean_tool_calls": 5.74,
+      "mean_prompt_tokens": 31317.1,
+      "mean_completion_tokens": 1554.2,
+      "mean_cached_tokens": 25718.5,
+      "mean_mcp_tool_ms": 13716.1,
+      "mean_llm_wall_ms": 43370.9,
+      "median_llm_wall_ms": 32432.0,
+      "effective_llm_tok_s": 35.8,
+      "mean_latency_excl_mcp_ms": 43370.9,
+      "median_latency_excl_mcp_ms": 32432.0,
+      "mean_completion_tokens_per_s": 35.8
+    },
+    "dflash2": {
+      "model": "qwen4-35b-a3b-dflash2",
+      "n": 48,
+      "answered": 42,
+      "errors": 6,
+      "timeouts": 6,
+      "judge_errors": 0,
+      "judged": 42,
+      "correct": 38,
+      "accuracy_pct": 79.2,
+      "answered_accuracy_pct": 90.5,
+      "median_latency_ms": 43217.0,
+      "mean_latency_ms": 52567.6,
+      "p90_latency_ms": 84126,
+      "mean_turns": 4.17,
+      "median_turns": 4.0,
+      "mean_tool_calls": 5.33,
+      "mean_prompt_tokens": 29881.9,
+      "mean_completion_tokens": 1431.0,
+      "mean_cached_tokens": 24461.4,
+      "mean_mcp_tool_ms": 11014.7,
+      "mean_llm_wall_ms": 41552.9,
+      "median_llm_wall_ms": 35907.5,
+      "effective_llm_tok_s": 34.4,
+      "mean_latency_excl_mcp_ms": 41552.9,
+      "median_latency_excl_mcp_ms": 35907.5,
+      "mean_completion_tokens_per_s": 34.4
+    },
+    "delta": {
+      "correct": -1,
+      "accuracy_pct": -2.0,
+      "answered_accuracy_pct": -2.4,
+      "median_latency_ms": 3579.5,
+      "mean_latency_ms": -4519.4,
+      "p90_latency_ms": -3094,
+      "mean_turns": -0.12,
+      "mean_tool_calls": -0.41,
+      "mean_prompt_tokens": -1435.2,
+      "mean_completion_tokens": -123.2,
+      "mean_llm_wall_ms": -1818.0,
+      "effective_llm_tok_s": -1.4,
+      "errors": 0,
+      "timeouts": 0,
+      "judge_errors": 0
+    }
+  },
+  "paired_comparison": {
+    "p1": {
+      "duration_ms": {
+        "n": 21,
+        "mean_delta": -10458.7,
+        "median_delta": -2279,
+        "faster": 13,
+        "slower": 8,
+        "same": 0
+      },
+      "llm_wall_ms": {
+        "n": 21,
+        "mean_delta": -7231.0,
+        "median_delta": 461,
+        "faster": 10,
+        "slower": 11,
+        "same": 0
+      },
+      "turns": {
+        "n": 21,
+        "mean_delta": -0.1,
+        "median_delta": 0,
+        "faster": 5,
+        "slower": 8,
+        "same": 8
+      },
+      "tool_calls": {
+        "n": 21,
+        "mean_delta": -0.5,
+        "median_delta": 0,
+        "faster": 7,
+        "slower": 9,
+        "same": 5
+      },
+      "completion_tokens": {
+        "n": 21,
+        "mean_delta": -267.8,
+        "median_delta": 16,
+        "faster": 10,
+        "slower": 11,
+        "same": 0
+      },
+      "prompt_tokens": {
+        "n": 21,
+        "mean_delta": -2646.2,
+        "median_delta": 936,
+        "faster": 9,
+        "slower": 12,
+        "same": 0
+      }
+    },
+    "p2": {
+      "duration_ms": {
+        "n": 20,
+        "mean_delta": 1714.0,
+        "median_delta": -100.0,
+        "faster": 10,
+        "slower": 10,
+        "same": 0
+      },
+      "llm_wall_ms": {
+        "n": 20,
+        "mean_delta": 3437,
+        "median_delta": -990.0,
+        "faster": 11,
+        "slower": 9,
+        "same": 0
+      },
+      "turns": {
+        "n": 20,
+        "mean_delta": -0.1,
+        "median_delta": 0.0,
+        "faster": 8,
+        "slower": 6,
+        "same": 6
+      },
+      "tool_calls": {
+        "n": 20,
+        "mean_delta": -0.1,
+        "median_delta": 0.0,
+        "faster": 9,
+        "slower": 7,
+        "same": 4
+      },
+      "completion_tokens": {
+        "n": 20,
+        "mean_delta": 80.1,
+        "median_delta": 43.0,
+        "faster": 10,
+        "slower": 10,
+        "same": 0
+      },
+      "prompt_tokens": {
+        "n": 20,
+        "mean_delta": 1474.1,
+        "median_delta": 83.5,
+        "faster": 10,
+        "slower": 10,
+        "same": 0
+      }
+    },
+    "pooled": {
+      "duration_ms": {
+        "n": 41,
+        "mean_delta": -4520.8,
+        "median_delta": -1715,
+        "faster": 23,
+        "slower": 18,
+        "same": 0
+      },
+      "llm_wall_ms": {
+        "n": 41,
+        "mean_delta": -2027.1,
+        "median_delta": -148,
+        "faster": 21,
+        "slower": 20,
+        "same": 0
+      },
+      "turns": {
+        "n": 41,
+        "mean_delta": -0.1,
+        "median_delta": 0,
+        "faster": 13,
+        "slower": 14,
+        "same": 14
+      },
+      "tool_calls": {
+        "n": 41,
+        "mean_delta": -0.3,
+        "median_delta": 0,
+        "faster": 16,
+        "slower": 16,
+        "same": 9
+      },
+      "completion_tokens": {
+        "n": 41,
+        "mean_delta": -98.1,
+        "median_delta": 16,
+        "faster": 20,
+        "slower": 21,
+        "same": 0
+      },
+      "prompt_tokens": {
+        "n": 41,
+        "mean_delta": -636.3,
+        "median_delta": 318,
+        "faster": 19,
+        "slower": 22,
+        "same": 0
+      }
+    }
+  },
+  "text_consistency": {
+    "mtp_p1_vs_mtp_p2": {
+      "n_matched": 24,
+      "n_pairs": 20,
+      "exact_equal": 0,
+      "exact_equal_pct": 0.0,
+      "normalized_equal": 0,
+      "normalized_equal_pct": 0.0,
+      "mean_char_ratio_nonexact": 0.299,
+      "n_nonexact_ratio": 20,
+      "one_timed_out": 2,
+      "both_timed_out": 2,
+      "any_timed_out": 4
+    },
+    "dflash2_p1_vs_dflash2_p2": {
+      "n_matched": 24,
+      "n_pairs": 20,
+      "exact_equal": 0,
+      "exact_equal_pct": 0.0,
+      "normalized_equal": 0,
+      "normalized_equal_pct": 0.0,
+      "mean_char_ratio_nonexact": 0.348,
+      "n_nonexact_ratio": 20,
+      "one_timed_out": 2,
+      "both_timed_out": 2,
+      "any_timed_out": 4
+    },
+    "mtp_p1_vs_dflash2_p1": {
+      "n_matched": 24,
+      "n_pairs": 21,
+      "exact_equal": 0,
+      "exact_equal_pct": 0.0,
+      "normalized_equal": 0,
+      "normalized_equal_pct": 0.0,
+      "mean_char_ratio_nonexact": 0.296,
+      "n_nonexact_ratio": 21,
+      "one_timed_out": 1,
+      "both_timed_out": 2,
+      "any_timed_out": 3
+    },
+    "mtp_p2_vs_dflash2_p2": {
+      "n_matched": 24,
+      "n_pairs": 20,
+      "exact_equal": 0,
+      "exact_equal_pct": 0.0,
+      "normalized_equal": 0,
+      "normalized_equal_pct": 0.0,
+      "mean_char_ratio_nonexact": 0.312,
+      "n_nonexact_ratio": 20,
+      "one_timed_out": 1,
+      "both_timed_out": 3,
+      "any_timed_out": 4
+    },
+    "pooled_cross_arm": {
+      "n_matched": 48,
+      "n_pairs": 41,
+      "exact_equal": 0,
+      "exact_equal_pct": 0.0,
+      "normalized_equal": 0,
+      "normalized_equal_pct": 0.0,
+      "mean_char_ratio_nonexact": 0.304,
+      "n_nonexact_ratio": 41,
+      "one_timed_out": 2,
+      "both_timed_out": 5,
+      "any_timed_out": 7
+    }
+  },
+  "judge_table": {
+    "combinations": {
+      "both_correct": 35,
+      "base_only": 3,
+      "dflash2_only": 2,
+      "both_wrong": 1,
+      "n_pairs": 48,
+      "unjudged_pairs": 7
+    },
+    "discordant": [
+      {
+        "row": 103,
+        "pass": "p1",
+        "base_correct": false,
+        "dflash2_correct": true,
+        "base_explanation": "The model gives approximately 0.4% (0.43%) rather than the gold answer of 0.49%.",
+        "dflash2_explanation": "The model's calculated estimate of roughly 0.5% matches the gold answer of 0.49% within standard rounding."
+      },
+      {
+        "row": 355,
+        "pass": "p1",
+        "base_correct": true,
+        "dflash2_correct": false,
+        "base_explanation": "The model's final answer of 1,135 pages matches the gold answer of 1135.",
+        "dflash2_explanation": "The model gives 1,151 as its final answer and only mentions 1,135 as a caveat from Wikipedia infoboxes."
+      },
+      {
+        "row": 705,
+        "pass": "p1",
+        "base_correct": true,
+        "dflash2_correct": false,
+        "base_explanation": "The model's final answer of about five years matches the gold answer of 5.",
+        "dflash2_explanation": "The gold answer is 5, whereas the model's final answer is about 4 to 4.5 years (nearly 5 years)."
+      },
+      {
+        "row": 355,
+        "pass": "p2",
+        "base_correct": false,
+        "dflash2_correct": true,
+        "base_explanation": "The model's final answer is 1,168 pages, which does not match the gold answer of 1,135.",
+        "dflash2_explanation": "The model's final answer is 1,135 pages, matching the gold answer of 1135."
+      },
+      {
+        "row": 705,
+        "pass": "p2",
+        "base_correct": true,
+        "dflash2_correct": false,
+        "base_explanation": "The model's final answer of about five years matches the gold answer of 5.",
+        "dflash2_explanation": "The model's final answer is about 4\u00bd years (4 years and 7 months), whereas the gold answer is 5 years."
+      }
+    ],
+    "unjudged": [
+      {
+        "row": 115,
+        "pass": "p1",
+        "base_judge_error": null,
+        "dflash2_judge_error": null,
+        "base_error": "The operation was aborted due to timeout",
+        "dflash2_error": "The operation was aborted due to timeout",
+        "base_judged": false,
+        "dflash2_judged": false
+      },
+      {
+        "row": 481,
+        "pass": "p1",
+        "base_judge_error": null,
+        "dflash2_judge_error": null,
+        "base_error": null,
+        "dflash2_error": "The operation was aborted due to timeout",
+        "base_judged": true,
+        "dflash2_judged": false
+      },
+      {
+        "row": 485,
+        "pass": "p1",
+        "base_judge_error": null,
+        "dflash2_judge_error": null,
+        "base_error": "The operation was aborted due to timeout",
+        "dflash2_error": "The operation was aborted due to timeout",
+        "base_judged": false,
+        "dflash2_judged": false
+      },
+      {
+        "row": 115,
+        "pass": "p2",
+        "base_judge_error": null,
+        "dflash2_judge_error": null,
+        "base_error": "The operation was aborted due to timeout",
+        "dflash2_error": "The operation was aborted due to timeout",
+        "base_judged": false,
+        "dflash2_judged": false
+      },
+      {
+        "row": 384,
+        "pass": "p2",
+        "base_judge_error": null,
+        "dflash2_judge_error": null,
+        "base_error": "The operation was aborted due to timeout",
+        "dflash2_error": "The operation was aborted due to timeout",
+        "base_judged": false,
+        "dflash2_judged": false
+      },
+      {
+        "row": 481,
+        "pass": "p2",
+        "base_judge_error": null,
+        "dflash2_judge_error": null,
+        "base_error": "The operation was aborted due to timeout",
+        "dflash2_error": null,
+        "base_judged": false,
+        "dflash2_judged": true
+      },
+      {
+        "row": 485,
+        "pass": "p2",
+        "base_judge_error": null,
+        "dflash2_judge_error": null,
+        "base_error": "The operation was aborted due to timeout",
+        "dflash2_error": "The operation was aborted due to timeout",
+        "base_judged": false,
+        "dflash2_judged": false
+      }
+    ]
+  }
+}
