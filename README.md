@@ -60,7 +60,7 @@ Context is per slot on the VM. llama.cpp fits it to the free GPU memory, so it c
 | `muse-glimmer-1.5-30b` | UD-Q4_K_XL, DFlash2 | no | 115,968 | 34 | 4/8 | |
 | `nanbeige4.3-3b` | Q4_K_M, DFlash2 | no | 69,632 | 15 | 2/8 | |
 
-Neither variant beat the default. Pi070 had a 29% lower median latency but got 3 fewer answers right and timed out 7 times instead of 4. DFlash2 decoded at about the same speed as MTP. Each variant ran against its own baseline, and both baselines scored 39/48. With samples this small, a gap of a few answers is not conclusive.
+Neither variant beat the default. Pi070 had a 29% lower median latency but got 3 fewer answers right and timed out 7 times instead of 4. DFlash2 decoded at about the same speed as MTP. Each variant ran against its own baseline, and both baselines scored 39/48. With samples this small, a gap of a few answers is not conclusive. A five-harness Qwen4 SuperAdapter was also tested on the same 48-question setup and removed: it tied the default at 32/48 while using 19.6% more prompt tokens, 26% more tool calls, and a 20.2% higher median latency ([report](bench/eval-superadapter/REPORT.md)).
 
 ```bash
 JINA_API_KEY=... npm run bench -- \

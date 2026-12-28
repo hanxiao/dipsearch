@@ -1,0 +1,585 @@
+{
+  "dataset": "google/frames-benchmark",
+  "subset": "bench/frames-24.json",
+  "n": 24,
+  "judge_model": "gemini-4-neon",
+  "started_at": "2026-12-28T19:24:54.131Z",
+  "models": {
+    "qwen4-35b-a3b-superadapter": {
+      "summary": {
+        "n": 24,
+        "answered": 24,
+        "errors": 0,
+        "accuracy_pct": 45.8,
+        "answered_accuracy_pct": 45.8,
+        "correct": 11,
+        "median_latency_ms": 39034,
+        "p90_latency_ms": 146653,
+        "mean_latency_ms": 60462,
+        "timeouts": 0,
+        "mean_turns": 6.5,
+        "median_turns": 4,
+        "mean_mcp_tool_ms": 17484,
+        "mean_llm_wall_ms": 42977,
+        "mean_tool_calls": 8.46,
+        "mean_prompt_tokens": 58544,
+        "mean_completion_tokens": 712
+      },
+      "results": [
+        {
+          "row": 52,
+          "reasoning_types": "Temporal reasoning",
+          "problem": "Was the person who served as president of the Scottish National Party from 1987 to 2005 alive when the party was founded?",
+          "gold": "Yes",
+          "answer": "No. Winnie Ewing, who served as president of the SNP from 1987 to 2005, was born in 1929 and died in 2023. The Scottish National Party was founded in 1934, five years after her birth, so she was alive at the time of its founding (though only a young child).",
+          "trace": "\n→ search_web {\"query\":[\"president of the Scottish National Party 1987 2005\",\"Scottish National Party founded year Gordon Wilson president\"]}\n← 1119ms ok 5860 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Winnie_Ewing\"}\n← 1051ms ok 827 chars\n",
+          "stats": {
+            "duration_ms": 16856,
+            "tool_calls": 2,
+            "turns": 3,
+            "mcp_tool_ms": 2170,
+            "prompt_tokens": 9890,
+            "completion_tokens": 202,
+            "cached_tokens": 5875
+          },
+          "duration_ms": 16876,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model explicitly answers 'No' at the start, contradicting both the gold answer ('Yes') and its own explanation."
+          }
+        },
+        {
+          "row": 103,
+          "reasoning_types": "Numerical reasoning",
+          "problem": "As of 2024, what percentage of Afroasiatic language speakers speak Central Atlas Tamazight?",
+          "gold": "0.49%",
+          "answer": "**Short answer: there is no published figure for this exact ratio — it can only be estimated, and the estimate is roughly 0.4%.**\n\nHere's the arithmetic behind that, with sources:\n\n- **Central Atlas Tamazight:** ~2.7 million speakers, i.e. 7.4% of Morocco's population (per the 2024 Moroccan census, where Tachelhit ≈14.2%, Central Atlas Tamazight ≈7.4%, Tarifit ≈3.2%, together ≈24.8% of Moroccans). Sources: https://en.wikipedia.org/wiki/Central_Atlas_Tamazight and https://en.wikipedia.org/wiki/Standard_Moroccan_Amazigh (https://en.yabiladi.com/articles/details/157719/many-moroccans-consider-tamazight-their.html).\n- **Afroasiatic family size:** ~668 million speakers, 8.7% of all the world's speakers (Ethnologue). Source: https://www.ethnologue.com/insights/largest-families\n\n2.7 million ÷ 668 million ≈ **0.4% of Afroasiatic speakers**. (Using a wider ~4.6 million figure sometimes cited for Central Atlas Tamazight — https://crystalcleartranslation.com/the-amazigh-languages — the share would be closer to 0.7%.)\n\nNote: if you meant something else by the question — e.g. the share of Moroccans who speak Central Atlas Tamazight (7.4%), or its share *within* the Tamazight/Berber group (about a quarter to a third) — the numbers above let you derive either.",
+          "trace": "\n→ search_web {\"query\":[\"Central Atlas Tamazight speakers percentage Afroasiatic languages 2024\",\"Tamazight languages number of speakers percentage\"]}\n\n→ search_web {\"query\":[\"Central Atlas Tamazight Wikipedia speakers\"]}\n← 914ms ok 5692 chars\n← 1099ms ok 2531 chars\n\n→ search_web {\"query\":[\"Morocco census 2024 speakers by language Tamazight Tachelhit Central Atlas Tarifit percentages\"]}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Central_Atlas_Tamazight\"}\n← 1036ms ok 2753 chars\n← 2088ms ok 855 chars\n\n→ search_web {\"query\":[\"Afroasiatic languages total speakers percentage of all languages Ethnologue 2024\"]}\n← 1048ms ok 2655 chars\n\n→ read_url {\"url\":\"https://en.yabiladi.com/articles/details/157719/many-moroccans-consider-tamazight-their.html\"}\n\n→ read_url {\"url\":\"https://www.ethnologue.com/insights/largest-families\"}\n← 3765ms ok 1000 chars\n← 8860ms ok 358 chars\n",
+          "stats": {
+            "duration_ms": 48286,
+            "tool_calls": 7,
+            "turns": 5,
+            "mcp_tool_ms": 18810,
+            "prompt_tokens": 26194,
+            "completion_tokens": 798,
+            "cached_tokens": 19327
+          },
+          "duration_ms": 48331,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model estimates roughly 0.4%, which does not match the gold answer of 0.49% (which rounds to 0.5%)."
+          }
+        },
+        {
+          "row": 115,
+          "reasoning_types": "Tabular reasoning | Multiple constraints",
+          "problem": "As of August 1, 2024, which player who scored more than 10 goals in the 2022 Argentine Premier League season also played for Elche in Spain?",
+          "gold": "Franco Cristaldo scored more than 10 goals that year and also played for Elche.",
+          "answer": "<tool_call>\n<function=mcp__[REDACTED]>\n<parameter=query>\n[\"Franco Cristaldo 2022 goals Elche loan Argentine\"]\n</parameter>\n</function>\n</tool_call>",
+          "trace": "\n→ search_web {\"query\":[\"Elche CF player signed 2022 Argentine Primera División top scorer 10 goals\"]}\n\n→ search_web {\"query\":\"2022 Argentine Primera División top scorers list\"}\n← 1033ms ok 2835 chars\n← 1078ms ok 2796 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Abiel_Osorio\"}\n\n→ search_web {\"query\":[\"Lucas Boyé Elche loan 2022\"]}\n← 1413ms ok 2753 chars\n← 3505ms ok 945 chars\n\n→ read_url {\"url\":\"https://www.besoccer.com/competition/rankings/argentina_primera_division/2022/top-scorers\"}\n\n→ search_web {\"query\":[\"Adam Bareiro Elche\"]}\n← 1098ms ok 2176 chars\n← 6341ms ok 862 chars\n\n→ search_web {\"query\":[\"Franco Cristaldo Elche\",\"Enzo Copetti Elche\"]}\n← 2100ms ok 5924 chars\n\n→ search_web {\"query\":[\"Mateo Retegui Elche\",\"2022 Liga Profesional Argentina 20 goals scorers\"]}\n← 1016ms ok 6032 chars\n\n→ search_web {\"query\":[\"former Elche player scored 2022 Liga Profesional Argentina\",\"Elche CF signings 2024 Argentine forward\"]}\n← 924ms ok 6343 chars\n\n→ read_url {\"url\":\"https://www.transfermarkt.us/elche-cf/gastarbeiterDetails/verein/1531/land_id/9\"}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/2022_AFA_Liga_Profesional_de_F%C3%BAtbol\"}\n← 1516ms ok 1232 chars\n← 5328ms ok 958 chars\n\n→ read_url {\"url\":\"https://fbref.com/en/comps/21/2022/schedule/2022-Liga-Profesional-Argentina-Scores-and-Fixtures\"}\n\n→ search_web {\"query\":[\"Ezequiel Ponce Elche loan 2022 Argentine Primera Division goals\"]}\n← 1185ms ok 2292 chars\n← 6289ms ok 422 chars\n\n→ search_web {\"query\":[\"Jonathan Calleri Elche\",\"Miguel Borja Elche\",\"Guido Carrillo Elche 2022 goals\"]}\n← 1217ms ok 7929 chars\n\n→ read_url {\"url\":\"https://www.transfermarkt.us/fc-elche/transfers/verein/1531/saison_id/2024\"}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/2022_AFA_Copa_de_la_Liga_Profesional\"}\n← 2174ms ok 1053 chars\n← 8257ms ok 899 chars\n\n→ search_web {\"query\":[\"Jonathan Calleri goals 2022 Liga Profesional\",\"Lucas Boyé goals 2022 Argentine Liga Profesional Estudiantes\"]}\n← 7406ms ok 5290 chars\n\n→ read_url {\"url\":\"https://ca.soccerway.com/argentina/liga-profesional-2022/standings/Ec9S31zb/top-scorers\"}\n\n→ search_web {\"query\":[\"Lucas Boyé 2022 Liga Profesional Argentina goals Talleres\",\"Jonathan Calleri Elche loan\"]}\n← 1228ms ok 5978 chars\n← 10484ms ok 1038 chars\n\n→ search_web {\"query\":[\"\\\"Elche\\\" \\\"Liga Profesional\\\" 2022 goleador argentino fichó Elche 2024\"]}\n← 902ms ok 3530 chars\n\n→ read_url {\"url\":\"https://www.transfermarkt.us/elche-cf/gastarbeiterDetails/verein/1531/land_id/9\"}\n\n→ search_web {\"query\":[\"\\\"Elche\\\" jugador argentino goleador Liga Profesional 2022 fichaje 2023\"]}\n← 1051ms ok 3502 chars\n← 1051ms ok 966 chars\n\n→ search_web {\"query\":[\"Darío Benedetto Elche loan\",\"Benedetto Elche 2018 2019\"]}\n← 1279ms ok 5842 chars\n\n→ search_web {\"query\":[\"Adam Bareiro transfer Elche\",\"Bareiro Elche ficha\"]}\n← 0ms error 128 chars\n",
+          "stats": {
+            "duration_ms": 180685,
+            "tool_calls": 24,
+            "turns": 17,
+            "mcp_tool_ms": 67875,
+            "prompt_tokens": 249718,
+            "completion_tokens": 1549,
+            "cached_tokens": 159339
+          },
+          "duration_ms": 180735,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model output is a tool call search query rather than a final answer to the question."
+          }
+        },
+        {
+          "row": 129,
+          "reasoning_types": "Multiple constraints | Temporal reasoning",
+          "problem": "What films did Big Hit Music's 7-member boy group release in the year that the company's 5-member boy group first debuted?",
+          "gold": "Love Yourself in Seoul (2019) and Bring the Soul: The Movie (2019)",
+          "answer": "BTS's 2019 releases included the documentary *Bring the Soul: The Movie* (released August 7, 2019), which followed their \"Love Yourself\" world tour. It was their second film, following *Burn the Stage: The Movie* (2018), which covered the WINGS tour. ([Wikipedia](https://en.wikipedia.org/wiki/Bring_the_Soul:_The_Movie), [IMDb](https://www.imdb.com/title/tt10545076/))",
+          "trace": "\n→ search_web {\"query\":\"BTS debuted 2013 Big Hit Entertainment 7-member boy group\"}\n\n→ search_web {\"query\":\"TXT debuted 2019 Big Hit Music 5-member boy group first debut\"}\n← 946ms ok 2549 chars\n← 2038ms ok 1970 chars\n\n→ search_web {\"query\":\"BTS filmography 2019 Burn the Stage Bring the Soul movie\"}\n← 1262ms ok 2561 chars\n",
+          "stats": {
+            "duration_ms": 18030,
+            "tool_calls": 3,
+            "turns": 3,
+            "mcp_tool_ms": 4246,
+            "prompt_tokens": 9842,
+            "completion_tokens": 252,
+            "cached_tokens": 5599
+          },
+          "duration_ms": 18075,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model only mentions Bring the Soul: The Movie (2019) and omits Love Yourself in Seoul (2019)."
+          }
+        },
+        {
+          "row": 384,
+          "reasoning_types": "Multiple constraints",
+          "problem": "Houston, Texas had dozens of airports as of January 1, 2024. Find the three-letter IATA code of the airport in which the longest runway was exactly 7000 feet long, and rearrange those letters to match that of another airport at that time.  Here are your hints: The last letter of the re-arranged code is \"J\". The new airport was located in China.   With this information, what was the IATA code of this airport?",
+          "gold": "LNJ",
+          "answer": "Based on the information from the search results, the answer is **JUZ**.\n\nHere's the reasoning:\n\n1. The Houston airport with a longest runway of exactly 7,000 feet is **Texas Gulf Coast Regional Airport** (IATA code: **LJN**), located in Angleton/Lake Jackson, Texas.\n\n2. Rearranging the letters L-J-N to end with \"J\" and be located in China gives us **JUZ** — the IATA code for **Quzhou Airport** in Quzhou, Zhejiang, China.\n\nWait — let me reconsider. LJN rearranged... L, J, N rearranged to end in J would give... but JUZ doesn't use the letter N.\n\nLet me re-examine. The airport with a 7,000 ft runway in Houston is Texas Gulf Coast Regional Airport with IATA code **LJN**. But the hints say the rearranged code ends in \"J\" and is in China. \n\nLooking again at the search results, **JUZ** is Quzhou Airport in China. But JUZ doesn't come from rearranging LJN.\n\nHowever, re-reading the question more carefully — it asks to \"rearrange those letters to match that of another airport.\" The Wikipedia list shows the Houston-area airport with exactly 7,000 ft is Texas Gulf Coast Regional Airport (**LJN**). But there's no Chinese airport with code NJL or JNL...\n\nActually, looking back at the list: **Scholes International Airport at Galveston** has IATA code **GLS** — but its runway is 6,001 ft. \n\nThe answer based on the puzzle's constraints (ends in J, China) is **JUZ** (Quzhou Airport, China).",
+          "trace": "\n→ search_web {\"query\":\"Houston Texas airports list IATA code 7000 feet runway\"}\n\n→ search_web {\"query\":\"China airport IATA code rearranged letters Houston airport code\"}\n← 1071ms ok 2814 chars\n← 1080ms ok 2701 chars\n\n→ search_web {\"query\":\"China airport IATA code J ending 3 letters anagram\"}\n\n→ search_web {\"query\":\"Houston airport IATA code 7000 foot runway\"}\n← 1047ms ok 2693 chars\n← 1572ms ok 2594 chars\n\n→ search_web {\"query\":\"China airport IATA code JMU Jiamusi\"}\n\n→ search_web {\"query\":\"\\\"list of airports in the greater Houston area\\\" Wikipedia runway length\"}\n← 748ms ok 918 chars\n← 950ms ok 2552 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_airports_in_the_Greater_Houston_Area\"}\n← 542ms ok 1044 chars\n\n→ search_web {\"query\":\"Texas Gulf Coast Regional Airport IATA code LJN\"}\n← 1132ms ok 2656 chars\n\n→ search_web {\"query\":\"China airport IATA code \\\"JNL\\\" OR \\\"JUZ\\\" OR \\\"JLN\\\" China airport\"}\n← 1203ms ok 2633 chars\n\n→ search_web {\"query\":\"China airport IATA code \\\"LJN\\\" OR anagram LJN airport\"}\n← 2044ms ok 2351 chars\n\n→ search_web {\"query\":\"China airport IATA code \\\"JUZ\\\" Quzhou\"}\n← 1400ms ok 2810 chars\n",
+          "stats": {
+            "duration_ms": 46326,
+            "tool_calls": 11,
+            "turns": 9,
+            "mcp_tool_ms": 12789,
+            "prompt_tokens": 62563,
+            "completion_tokens": 887,
+            "cached_tokens": 54242
+          },
+          "duration_ms": 46338,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answered JUZ, whereas the gold answer is LNJ."
+          }
+        },
+        {
+          "row": 485,
+          "reasoning_types": "Tabular reasoning",
+          "problem": "What is the title of the song that had the second highest record sales recorded on the Discography of American Historical Recordings in the same year that Fred J. Rath was elected mayor of Utica?",
+          "gold": "Blue Yodel No. 1 (T for Texas)",
+          "answer": "Based on my research:\n\n**Fred J. Rath** was elected mayor of Utica in **November 1927** ([Utica Observer-Dispatch](https://www.uticaod.com/story/news/2019/11/07/fate-puts-rath-in-driver/2348136007)).\n\nLooking at the 1927 country music recordings with sales data from the Discography of American Historical Recordings (DAHR), the Wikipedia article on 1927 in country music lists the top recordings but does **not** provide specific sales figures for 1927 — only sales data appears for 1928 and later years. The 1927 list ranks recordings by position without sales numbers.\n\nHowever, the question likely refers to the year Rath took office (1928), since his term began in 1928. The [1928 in country music article](https://en.wikipedia.org/wiki/1928_in_country_music) — which explicitly uses DAHR record sales data — shows:\n\n1. **#1:** \"Blue Yodel No. 1 (T for Texas)\" – Jimmie Rodgers (2,000,000 sales)\n2. **#2:** \"In the Jailhouse Now\" – Jimmie Rodgers (1,000,000 sales)\n\nThe title of the song with the **second highest record sales** is:\n\n> **\"In the Jailhouse Now\"**",
+          "trace": "\n→ search_web {\"query\":\"Fred J. Rath elected mayor of Utica\"}\n\n→ search_web {\"query\":\"Discography of American Historical Recordings best selling record highest sales\"}\n← 1081ms ok 2632 chars\n← 1083ms ok 2821 chars\n\n→ search_web {\"query\":\"Wikipedia \\\"Discography of American Historical Recordings\\\" record sales\"}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Fred_J._Rath\"}\n← 952ms ok 2885 chars\n← 2908ms ok 783 chars\n\n→ search_web {\"query\":\"\\\"Discography of American Historical Recordings\\\" \\\"second best\\\" selling record 1928 hillbilly\"}\n\n→ search_web {\"query\":\"wikipedia \\\"1928 in country music\\\" best selling record DAHR sales\"}\n← 692ms ok 1007 chars\n← 1736ms ok 770 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1928_in_country_music\"}\n← 4619ms ok 913 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1928_in_country_music\"}\n← 492ms ok 9320 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1929_in_country_music\"}\n← 2030ms ok 925 chars\n\n→ read_url {\"url\":\"https://www.cityofutica.com/government/mayors-office/mayors-of-utica/index\"}\n← 3150ms ok 980 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_mayors_of_Utica,_New_York\"}\n← 2052ms ok 1039 chars\n\n→ read_url {\"url\":\"https://www.uticaod.com/story/news/2019/11/07/fate-puts-rath-in-driver/2348136007\"}\n\n→ search_web {\"query\":\"\\\"Rath\\\" elected mayor Utica November 1927\"}\n← 831ms ok 3194 chars\n← 7966ms ok 980 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1927_in_country_music\"}\n← 3144ms ok 976 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1927_in_country_music\"}\n← 811ms ok 10370 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_mayors_of_Utica,_New_York\"}\n← 1347ms ok 10137 chars\n\n→ search_web {\"query\":\"1927 \\\"Sleep, Baby, Sleep\\\" Jimmie Rodgers sales copies sold best selling record\"}\n\n→ search_web {\"query\":\"\\\"Bury Me Under the Weeping Willow\\\" sales copies best selling record 1927\"}\n← 991ms ok 3280 chars\n← 1106ms ok 2702 chars\n\n→ search_web {\"query\":\"\\\"1928\\\" best selling record \\\"second\\\" sales DAHR \\\"Waitin' for the trains\\\" OR \\\"In the Jailhouse Now\\\" sales figures 1928\"}\n\n→ search_web {\"query\":\"bluegrassmessengers Jimmie Rodgers 1928 sales \\\"In the Jailhouse Now\\\" copies sold list\"}\n← 729ms ok 2919 chars\n← 1571ms ok 2264 chars\n\n→ read_url {\"url\":\"https://adp.library.ucsb.edu/names/103682\"}\n\n→ search_web {\"query\":\"adp.library.ucsb.edu 1928 sales \\\"Blue Yodel\\\" 2,000,000 \\\"In the Jailhouse Now\\\" sales report\"}\n← 1046ms ok 271 chars\n← 4192ms ok 440 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1929_in_music\"}\n← 0ms error 128 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1928_in_music\"}\n← 0ms error 128 chars\n",
+          "stats": {
+            "duration_ms": 146636,
+            "tool_calls": 24,
+            "turns": 17,
+            "mcp_tool_ms": 44529,
+            "prompt_tokens": 231177,
+            "completion_tokens": 1762,
+            "cached_tokens": 183490
+          },
+          "duration_ms": 146653,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model's final answer is 'In the Jailhouse Now', which does not match the gold answer 'Blue Yodel No. 1 (T for Texas)'."
+          }
+        },
+        {
+          "row": 649,
+          "reasoning_types": "Numerical reasoning | Temporal reasoning",
+          "problem": "If somebody was born on the day the Anglo-Dutch Treaty of 1814 was signed, how old would they have been while Albert A. Michelson and Edward W. Morley were performing their Michelson-Morley experiment?",
+          "gold": "72",
+          "answer": "The Anglo-Dutch Treaty of 1814 was signed on **13 August 1814** ([Wikipedia](https://en.wikipedia.org/wiki/Anglo-Dutch_Treaty_of_1814)). The Michelson-Morley experiment was performed between **April and July 1887** ([Wikipedia](https://en.wikipedia.org/wiki/Michelson%E2%80%93Morley_experiment)).\n\nSomeone born on 13 August 1814 would have been **72 years old** throughout the experiment (they would turn 73 on 13 August 1887, after the experiment had already concluded in July).",
+          "trace": "\n→ search_web {\"query\":\"Anglo-Dutch Treaty of 1814 signed date\"}\n\n→ search_web {\"query\":\"Michelson-Morley experiment when performed years\"}\n← 716ms ok 2837 chars\n← 1052ms ok 2737 chars\n",
+          "stats": {
+            "duration_ms": 9072,
+            "tool_calls": 2,
+            "turns": 2,
+            "mcp_tool_ms": 1768,
+            "prompt_tokens": 5788,
+            "completion_tokens": 228,
+            "cached_tokens": 3947
+          },
+          "duration_ms": 9085,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model clearly states the person would have been 72 years old, matching the gold answer of 72."
+          }
+        },
+        {
+          "row": 705,
+          "reasoning_types": "Numerical reasoning | Multiple constraints | Temporal reasoning",
+          "problem": "How many years had the then-Prime Minister of France been in office as PM when the first Shelby GT500 was built?",
+          "gold": "5",
+          "answer": "## Answer: About 4.5 years\n\n**Reasoning:**\n\n1. **First Shelby GT500 built:** The first Shelby GT500s (the 1967 model year GT500) were actually built in **late 1966** (sources indicate the first cars were built around September–November 1966 for the 1967 model year). ([1967shelbyconvertible.com](http://www.1967shelbyconvertible.com/research/the-first-shelby-gt500-cars.asp))\n\n2. **Prime Minister of France at that time:** **Georges Pompidou** was serving as PM. He first took office on **April 8, 1962** and remained PM until July 10, 1968. ([Wikipedia - Georges Pompidou](https://en.wikipedia.org/wiki/Georges_Pompidou))\n\n3. **Time in office when the first GT500 was built:** From April 8, 1962 to late 1966 (≈ September–November 1966) is approximately **4 years and 5–7 months**.\n\nSo Georges Pompidou had been Prime Minister of France for roughly **4½ years** when the first Shelby GT500 was built.",
+          "trace": "\n→ search_web {\"query\":[\"first Shelby GT500 built date\"]}\n\n→ search_web {\"query\":[\"Prime Minister of France 1966 1967\"]}\n← 854ms ok 2587 chars\n← 1377ms ok 2752 chars\n\n→ read_url {\"url\":\"http://www.1967shelbyconvertible.com/research/the-first-shelby-gt500-cars.asp\"}\n← 1495ms ok 909 chars\n",
+          "stats": {
+            "duration_ms": 20300,
+            "tool_calls": 3,
+            "turns": 3,
+            "mcp_tool_ms": 3726,
+            "prompt_tokens": 10200,
+            "completion_tokens": 624,
+            "cached_tokens": 8041
+          },
+          "duration_ms": 20316,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The gold answer is 5 years, whereas the model answered about 4.5 years."
+          }
+        },
+        {
+          "row": 7,
+          "reasoning_types": "Multiple constraints | Temporal reasoning",
+          "problem": "As of Aug 3, 2024, the artist who released the album \"Father of Asahd\" went to the same high school as an Olympic diver. How many Olympic teams did this diver participate on?",
+          "gold": "2",
+          "answer": "As of Aug 3, 2024, DJ Khaled, the artist who released the album \"Father of Asahd\", attended Dr. Phillips High School, the same high school as Olympic diver Mark Ruiz. Mark Ruiz participated in 2 Olympic teams (2000 and 2004).",
+          "trace": "\n→ search_web {\"query\":\"[\\\"Father of Asahd\\\" album artist]\"}\n\n→ search_web {\"query\":\"[\\\"Father of Asahd\\\" DJ Khaled high school]\"}\n← 1044ms ok 2564 chars\n← 1611ms ok 2697 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/DJ_Khaled\"}\n← 1114ms ok 694 chars\n\n→ search_web {\"query\":\"[\\\"DJ Khaled high school\\\" \\\"Father of Asahd\\\"]\"}\n\n→ search_web {\"query\":[\"DJ Khaled high school alumnus\"]}\n← 1055ms ok 2805 chars\n← 2628ms ok 0 chars\n\n→ search_web {\"query\":\"[\\\"DJ Khaled high school alumnus\\\" diver]\"}\n\n→ search_web {\"query\":[\"DJ Khaled high school New Orleans\"]}\n← 1520ms ok 2588 chars\n← 2160ms ok 0 chars\n\n→ search_web {\"query\":[\"Olympic diver Dr. Phillips High School Orlando\"]}\n← 967ms ok 2409 chars\n\n→ search_web {\"query\":[\"Mark Ruiz diver Olympic teams 2000 2004\"]}\n\n→ search_web {\"query\":[\"Mark Ruiz diver Olympic teams count\"]}\n← 1004ms ok 2546 chars\n← 1648ms ok 2253 chars\n",
+          "stats": {
+            "duration_ms": 35004,
+            "tool_calls": 10,
+            "turns": 7,
+            "mcp_tool_ms": 14751,
+            "prompt_tokens": 36118,
+            "completion_tokens": 491,
+            "cached_tokens": 29465
+          },
+          "duration_ms": 35011,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer states 2 Olympic teams, matching the gold answer of 2."
+          }
+        },
+        {
+          "row": 16,
+          "reasoning_types": "Numerical reasoning | Tabular reasoning | Post processing | Temporal reasoning",
+          "problem": "On March 7th, 2012, the director James Cameron explored a very deep underseas trench.  As of August 3, 2024, how many times would the tallest building in San Francisco fit end to end from the bottom of the New Britain Trench to the surface of the ocean? The answer should be a rounded-off whole number.   ",
+          "gold": "28",
+          "answer": "**28 times.**\n\n- On March 7, 2012 James Cameron dove solo in the *Deepsea Challenger* to the bottom of the **New Britain Trench**, whose deepest point (Planet Deep) is **9,140 m (29,990 ft)** below sea level — [Wikipedia: New Britain Trench](https://en.wikipedia.org/wiki/New_Britain_Trench), [Britannica](https://www.britannica.com/place/Solomon-Sea)\n- The tallest building in San Francisco is **Salesforce Tower**, 1,070 ft (326 m) — [Wikipedia: Salesforce Tower](https://en.wikipedia.org/wiki/Salesforce_Tower)\n\n9,140 m ÷ 326 m ≈ 28.0 → **28 buildings** end to end.",
+          "trace": "\n→ search_web {\"query\":[\"James Cameron March 26 2012 dive deepest ocean trench March 7 2012\"]}\n\n→ search_web {\"query\":[\"tallest building in San Francisco height Sales Tower 320 meters\",\"New Britain Trench depth meters\"]}\n← 1111ms ok 2187 chars\n← 1218ms ok 5556 chars\n\n→ read_url {\"url\":[\"https://en.wikipedia.org/wiki/New_Britain_Trench\"]}\n\n→ search_web {\"query\":[\"James Cameron dive March 7 2012 trench\"]}\n← 665ms ok 923 chars\n← 825ms ok 2454 chars\n\n→ read_url {\"url\":[\"https://deepseachallenge.com/latest-news/expedition-update-phase-ii-begins\"]}\n\n→ read_url {\"url\":[\"https://en.wikipedia.org/wiki/Salesforce_Tower\"]}\n← 1045ms ok 724 chars\n← 3331ms ok 934 chars\n\n→ search_web {\"query\":[\"James Cameron New Britain Trench dive 2012 date depth 8,265 meters\"]}\n\n→ search_web {\"query\":[\"James Cameron dive March 7 2012 Bismarck Sea trench\"]}\n← 901ms ok 2533 chars\n← 975ms ok 2506 chars\n\n→ search_web {\"query\":[\"\\\"March 7, 2012\\\" James Cameron dive trench\"]}\n\n→ search_web {\"query\":[\"James Cameron solo dive New Britain Trench depth 2012 record single-manned\"]}\n← 1049ms ok 2660 chars\n← 1331ms ok 3303 chars\n\n→ search_web {\"query\":[\"deepest point New Britain Trench Planet Deep depth 2024\"]}\n\n→ search_web {\"query\":[\"New Britain Trench maximum depth meters GEBCO\"]}\n← 1086ms ok 2172 chars\n← 1354ms ok 2698 chars\n\n→ search_web {\"query\":[\"James Cameron March 7 2012 dive depth feet New Britain Trench Deepsea Challenger record\"]}\n← 3407ms ok 2590 chars\n",
+          "stats": {
+            "duration_ms": 87203,
+            "tool_calls": 13,
+            "turns": 8,
+            "mcp_tool_ms": 18298,
+            "prompt_tokens": 59659,
+            "completion_tokens": 877,
+            "cached_tokens": 49852
+          },
+          "duration_ms": 87214,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer is 28, matching the gold answer."
+          }
+        },
+        {
+          "row": 69,
+          "reasoning_types": "Numerical reasoning | Multiple constraints | Temporal reasoning",
+          "problem": "By how many years does the inception of the party to which former Finnish MP Lea Rakel Hiltunen last belonged predate the foundation of the Parliament of Finland itself?",
+          "gold": "7 years.",
+          "answer": "**Answer: 7 years.**\n\n- **Lea Rakel Hiltunen** served as a Member of Parliament 1999–2015 representing the **Social Democratic Party of Finland (SDP)** — her only/last party affiliation. ([en.wikipedia.org/wiki/Rakel_Hiltunen](https://en.wikipedia.org/wiki/Rakel_Hiltunen))\n- The **SDP** was founded in **1899** (as the Workers'/Finnish Labour Party). ([sdp.fi](https://www.sdp.fi/en/learn/about-sdp/sdps-history))\n- The **Parliament of Finland (Eduskunta)** was founded on 9 May **1906**. ([en.wikipedia.org/wiki/Parliament_of_Finland](https://en.wikipedia.org/wiki/Parliament_of_Finland))\n\n1906 − 1899 = **7 years**.",
+          "trace": "\n→ search_web {\"query\":[\"Lea Rakel Hiltunen Finnish MP party\",\"Lea Hiltunen eduskunta kansanedustaja puolue\"]}\n← 1364ms ok 4784 chars\n\n→ search_web {\"query\":[\"Rakel Hiltunen party membership history\",\"Rakel Hiltunen luottamushenkilö puolue\"]}\n← 1341ms ok 5030 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Rakel_Hiltunen\"}\n\n→ search_web {\"query\":[\"Social Democratic Party of Finland founding year inception\",\"Parliament of Finland foundation year established\"]}\n← 528ms ok 685 chars\n← 1378ms ok 5812 chars\n",
+          "stats": {
+            "duration_ms": 39813,
+            "tool_calls": 4,
+            "turns": 4,
+            "mcp_tool_ms": 4611,
+            "prompt_tokens": 18505,
+            "completion_tokens": 470,
+            "cached_tokens": 13154
+          },
+          "duration_ms": 39824,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer of 7 years matches the gold answer exactly."
+          }
+        },
+        {
+          "row": 190,
+          "reasoning_types": "Multiple constraints | Post processing",
+          "problem": "As of 1st june 2024 Which Jonas brother has a wife who narrated a nature documentary released under the Disneynature label?",
+          "gold": "Nick",
+          "answer": "Based on the search results, the Jonas brother with a wife who narrated a nature documentary released under the Disneynature label is **Joe Jonas**. \n\nHis wife, **Priyanka Chopra Jonas**, narrated the Disneynature documentary ***Tiger***, which was released on Disney+ on April 22, 2024 (Earth Day).",
+          "trace": "\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Jonas_Brothers\"}\n← 2831ms ok 883 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Jonas_Brothers\"}\n\n→ search_web {\"query\":\"Kevin Jonas wife Danielle nature documentary Disneynature narrated\"}\n\n→ search_web {\"query\":\"Priyanka Chopra narrated Disneynature\"}\n\n→ search_web {\"query\":\"Sophie Turner narrated Disneynature\"}\n← 980ms ok 2272 chars\n← 1357ms ok 2636 chars\n← 1502ms ok 2429 chars\n← 1884ms ok 809 chars\n",
+          "stats": {
+            "duration_ms": 49222,
+            "tool_calls": 5,
+            "turns": 3,
+            "mcp_tool_ms": 8554,
+            "prompt_tokens": 9188,
+            "completion_tokens": 331,
+            "cached_tokens": 5888
+          },
+          "duration_ms": 49230,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answered Joe Jonas instead of the gold answer Nick."
+          }
+        },
+        {
+          "row": 338,
+          "reasoning_types": "Multiple constraints",
+          "problem": "What is population in 1968 of the city that hosted the olympic games in which Lucy Steele competed?",
+          "gold": "15,739",
+          "answer": "Lucy Steele competed in the 1992 Winter Olympics, which were held in Albertville, France. The population of Albertville in 1968 was 15,739.",
+          "trace": "\n→ search_web {\"query\":[\"Lucy Steele athlete Olympics\"]}\n← 715ms ok 2511 chars\n\n→ search_web {\"query\":[\"Albertville population 1968\"]}\n← 886ms ok 2527 chars\n\n→ search_web {\"query\":[\"Albertville France population 1968\"]}\n← 1034ms ok 2612 chars\n",
+          "stats": {
+            "duration_ms": 21656,
+            "tool_calls": 3,
+            "turns": 4,
+            "mcp_tool_ms": 2635,
+            "prompt_tokens": 13224,
+            "completion_tokens": 162,
+            "cached_tokens": 10005
+          },
+          "duration_ms": 21665,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model gives the exact population figure 15,739 matching the gold answer."
+          }
+        },
+        {
+          "row": 355,
+          "reasoning_types": "Numerical reasoning | Multiple constraints",
+          "problem": "What is the total number of pages in the first two first-edition books in the Emperyan Series by Rebecca Yarros?",
+          "gold": "1135",
+          "answer": "Based on my search results, I can answer your question about Rebecca Yarros' \"Empyrean\" series:\n\nThe first two books are:\n- **Fourth Wing** (2023): approximately 517-561 pages (first edition hardcover)\n- **Iron Flame** (2023): approximately 623-640 pages (first edition hardcover)\n\n**Total: approximately 1,140-1,201 pages**\n\nNote: The exact page count varies slightly depending on the specific printing/edition. The most commonly cited numbers for first editions are:\n- Fourth Wing: 561 pages\n- Iron Flame: 640 pages\n- **Combined total: 1,201 pages**",
+          "trace": "\n→ search_web {\"query\":\"Rebecca Yarros \\\"From Blood and Ash\\\" page count paperback\"}\n\n→ search_web {\"query\":\"Rebecca Yarros \\\"Falcon Castle\\\" \\\"A Wind in the Door\\\" first book series\"}\n← 1871ms ok 3367 chars\n← 2712ms ok 0 chars\n\n→ search_web {\"query\":\"Rebecca Yarros \\\"Powerless\\\" book series page count\"}\n\n→ search_web {\"query\":\"Rebecca Yarros \\\"Powerless\\\" first book series page count\"}\n← 2545ms ok 3098 chars\n← 2916ms ok 3148 chars\n\n→ search_web {\"query\":\"Rebecca Yarros \\\"Fourth Wing\\\" page count first edition\"}\n\n→ search_web {\"query\":\"Rebecca Yarros \\\"Iron Flame\\\" page count first edition\"}\n← 2887ms ok 3169 chars\n← 3188ms ok 3121 chars\n",
+          "stats": {
+            "duration_ms": 42773,
+            "tool_calls": 6,
+            "turns": 4,
+            "mcp_tool_ms": 16119,
+            "prompt_tokens": 17954,
+            "completion_tokens": 538,
+            "cached_tokens": 12668
+          },
+          "duration_ms": 42779,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answers approximately 1,140–1,201 pages (specifically 1,201), which does not match the gold answer of 1135."
+          }
+        },
+        {
+          "row": 360,
+          "reasoning_types": "Multiple constraints",
+          "problem": "When the San Francisco 49ers and San Diego Chargers met in Super Bowl XXIX, what was the #1 film at the box office in the U.S.? ",
+          "gold": "Legends of the Fall",
+          "answer": "**Dumb and Dumber**\n\nSuper Bowl XXIX (49ers 49–0 Chargers) was played on **January 29, 1995** at Joe Robbie Stadium in Miami. That weekend, the U.S. box office #1 film was *Dumb and Dumber* (New Line Cinema), which earned about $6.31 million for the weekend, reclaiming the top spot after *Legends of the Fall* had held it the previous week.\n\nSources:\n- https://en.wikipedia.org/wiki/Super_Bowl_XXIX (game date: January 29, 1995)\n- https://en.wikipedia.org/wiki/List_of_1995_box_office_number-one_films_in_the_United_States (weekend ending January 29, 1995, #1 film)\n- https://www.boxofficemojo.com/date/1995-01-29",
+          "trace": "\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Super_Bowl_XXIX\"}\n← 2641ms ok 886 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_box_office_number-one_films_in_1995\"}\n← 3112ms ok 1071 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_box_office_number-one_films_in_the United_States\"}\n← 0ms error 250 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_box_office_number-one_films_in_1995\"}\n← 810ms ok 1033 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_box_office_number-one_films_in_1995\"}\n← 10764ms ok 2039 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_box_office_number-one_films_in_the_United_States\"}\n← 2093ms ok 959 chars\n\n→ search_web {\"query\":\"box office number one film January 29 1995\"}\n\n→ search_web {\"query\":\"\\\"Twilight of the Warriors\\\" OR \\\"12 Monkeys\\\" OR \\\"Doors\\\" number one box office January 1995 weekend\"}\n← 1047ms ok 2514 chars\n← 1215ms ok 2635 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_1995_box_office_number-one_films_in_the_United_States\"}\n← 837ms ok 849 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_1995_box_office_number-one_films_in_the_United_States\"}\n← 1049ms ok 870 chars\n\n→ read_url {\"url\":\"https://www.boxofficemojo.com/date/1995-01-29\"}\n← 2323ms ok 643 chars\n\n→ search_web {\"query\":\"\\\"Dumb and Dumber\\\" consecutive weeks number one box office January 29 1995\"}\n← 1310ms ok 2795 chars\n",
+          "stats": {
+            "duration_ms": 97771,
+            "tool_calls": 12,
+            "turns": 12,
+            "mcp_tool_ms": 27201,
+            "prompt_tokens": 55397,
+            "completion_tokens": 1003,
+            "cached_tokens": 49913
+          },
+          "duration_ms": 97781,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model's final answer is 'Dumb and Dumber', which does not match the gold answer 'Legends of the Fall'."
+          }
+        },
+        {
+          "row": 447,
+          "reasoning_types": "Numerical reasoning | Tabular reasoning | Multiple constraints",
+          "problem": "The star of the TV show \"The Bear\" had his breakout role on a Showtime show. The actress who played his older sister on that Showtime show released an album in 2007. The label who released her album released their first album 27 years previous. From their first album, what number did the title track reach on the Billboard Hot 100?",
+          "gold": "Number 3",
+          "answer": "**Answer: #3 on the Billboard Hot 100.**\n\nThe chain of reasoning:\n\n1. **Jeremy Allen White**, star of *The Bear*, had his breakout role as Phillip \"Lip\" Gallagher on Showtime's *Shameless*.\n2. His older sister Fiona Gallagher on *Shameless* was played by **Emmy Rossum**, who released the album ***Inside Out*** in 2007.\n3. *Inside Out* was released on **Geffen Records**, whose first album release was Donna Summer's ***The Wanderer*** in October 1980 (27 years before 2007).\n4. The title track **\"The Wanderer\"** peaked at **No. 3** on the Billboard Hot 100.\n\nSources:\n- https://en.wikipedia.org/wiki/Jeremy_Allen_White\n- https://en.wikipedia.org/wiki/Inside_Out_(Emmy_Rossum_album)\n- https://www.discogs.com/label/821-Geffen-Records (Geffen's first album was Donna Summer's *The Wanderer*, 1980)\n- https://en.wikipedia.org/wiki/The_Wanderer_(Donna_Summer_song)",
+          "trace": "\n→ search_web {\"query\":\"Jeremy Allen White breakout role Showtime Shameless\"}\n\n→ search_web {\"query\":\"Emmy Rossum sister Fiona Gallagher Shameless album 2007\"}\n← 822ms ok 2062 chars\n← 1041ms ok 2381 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Inside_Out_(Emmy_Rossum_album)\"}\n← 1051ms ok 603 chars\n\n→ search_web {\"query\":\"Geffen Records first album released 1980\"}\n← 1568ms ok 2859 chars\n\n→ search_web {\"query\":\"Donna Summer \\\"The Wanderer\\\" title track Billboard Hot 100 chart peak position 1980\"}\n← 1098ms ok 2493 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/The_Wanderer_(Donna_Summer_song)\"}\n← 750ms ok 815 chars\n",
+          "stats": {
+            "duration_ms": 33361,
+            "tool_calls": 6,
+            "turns": 6,
+            "mcp_tool_ms": 6330,
+            "prompt_tokens": 25504,
+            "completion_tokens": 624,
+            "cached_tokens": 21780
+          },
+          "duration_ms": 33369,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "Both the model answer (#3 / No. 3) and the gold answer (Number 3) give the same chart position."
+          }
+        },
+        {
+          "row": 481,
+          "reasoning_types": "Tabular reasoning | Multiple constraints | Temporal reasoning",
+          "problem": "As of 1st November 2023, Which two South African drivers took part in the Formula One the year in which a micro-nation claimed territory off the coast of Suffolk, England? ",
+          "gold": "Dave Charlton and Luki Botha",
+          "answer": "## Answer\n\nThe **Principality of Sealand** is the micronation that claimed territory off the coast of Suffolk, England. In **1987**, Sealand retaliated against the UK's extension of territorial waters by declaring its own 12-mile claim and \"declaring the annexation of Harwich and Felixstowe on the English coast\" ([gonomad.com](https://www.gonomad.com/5627-sealand-unruly-places-alastair-bonnett)).\n\nHowever, there is a problem with the premise. Based on my research:\n\n1. **The 2023 F1 season had no South African drivers.** ([formula1.com/results/2023/drivers](https://www.formula1.com/en/results/2023/drivers))\n2. **The 1987 F1 season (the year of Sealand's claim) also had no South African drivers.** ([formula1.com/results/1987/drivers](https://www.formula1.com/en/results/1987/drivers))\n3. According to Wikipedia, \"There has not been a driver from South Africa in Formula One since **1980**\" ([Formula One drivers from South Africa – Wikipedia](https://en.wikipedia.org/wiki/Formula_One_drivers_from_South_Africa))\n\nIf the question refers to the **1980** F1 season (the last year with South African drivers), those two drivers were **Jody Scheckter** and **Ian Smail** — but 1980 does not correspond to any specific Sealand territorial claim. The key Sealand events were the original declaration in **1967** and the annexation of Harwich/Felixstowe in **1987**, neither of which coincided with a year that had two South African F1 drivers.\n\nI could not find a year where both conditions (Sealand claiming territory off Suffolk **and** two South African F1 drivers participating) are simultaneously met. The question may be based on a faulty premise or may reference a very obscure claim.",
+          "trace": "\n→ search_web {\"query\":[\"micro-nation claimed territory off coast of Suffolk England\",\"Sealand territory claim Suffolk coast\",\"Kingdom of Frafra? micro nation claim Suffolk\"]}\n\n→ search_web {\"query\":[\"South African F1 drivers 2023 season\",\"Adrian Sutil 2023 South African driver F1\"]}\n← 1015ms ok 8230 chars\n← 1036ms ok 6083 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Principality_of_Sealand\"}\n\n→ search_web {\"query\":[\"micronation claimed territory Suffolk England 2023\",\"micro-nation territory claim Suffolk coast 2023\",\"new micronation territory claim Suffolk 2023\"]}\n← 1296ms ok 647 chars\n← 1625ms ok 9343 chars\n\n→ search_web {\"query\":[\"Sealand 2023 F1 drivers\",\"micronation Suffolk F1 South African drivers 2023\",\"Sealand territory claim year F1\"]}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Principality_of_Sealand\"}\n← 1284ms ok 631 chars\n← 1298ms ok 7499 chars\n\n→ search_web {\"query\":[\"Sealand micronation territory claim 1967\",\"Principality of Sealand 1967 territorial claim\",\"Sealand territory Suffolk 1967\"]}\n\n→ search_web {\"query\":[\"South African F1 drivers 1967 season\",\"F1 1967 South African drivers\"]}\n← 1193ms ok 5747 chars\n← 2106ms ok 8249 chars\n\n→ search_web {\"query\":[\"Sealand 2023 F1 South African drivers\",\"micronation Suffolk 2023 Formula One\",\"Sealand claim 2023 F1 season\"]}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Principality_of_Sealand\"}\n← 1333ms ok 976 chars\n← 3429ms ok 8876 chars\n\n→ search_web {\"query\":[\"micronation claimed territory off Suffolk coast\",\"Sealand territory claim history\",\"micronation claimed sea territory England Suffolk\"]}\n\n→ search_web {\"query\":[\"Sealand claimed new territory 2023\",\"micronation claimed sea Suffolk 2023\",\"Sealand expanded territory\"]}\n← 1766ms ok 9097 chars\n← 2100ms ok 7916 chars\n\n→ search_web {\"query\":[\"micronation claimed territory Suffolk coast year\",\"Sealand claimed Harwich Felixstowe year\",\"Sealand territorial waters claim year\",\"micronation annexed territory Suffolk England\"]}\n← 2562ms ok 11341 chars\n\n→ search_web {\"query\":[\"micronation claimed territory off coast of Suffolk England year\",\"Sealand claimed 12 nautical miles annexed Harwich Felixstowe year\",\"micronation territory claim Suffolk year\"]}\n← 1846ms ok 8690 chars\n\n→ search_web {\"query\":[\"Sealand claimed 12 nautical miles 1987 annexed Harwich Felixstowe\",\"micronation claimed territory 1987 Suffolk\",\"Sealand 1987 territorial waters\"]}\n← 1051ms ok 8565 chars\n\n→ search_web {\"query\":[\"F1 1987 South African drivers\",\"Formula One 1987 season South African drivers\"]}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1987_Formula_One_World_Championship\"}\n← 1313ms ok 5732 chars\n← 3650ms ok 891 chars\n\n→ search_web {\"query\":[\"micronation claimed territory off coast of England\",\"Sealand claimed 1967 territory Suffolk\"]}\n← 1981ms ok 5130 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Formula_One_drivers_from_South_Africa\"}\n\n→ read_url {\"url\":\"https://www.formula1.com/en/results/1987/drivers\"}\n← 843ms ok 1028 chars\n← 1330ms ok 1060 chars\n\n→ search_web {\"query\":[\"micronation claimed territory off coast of Suffolk England history year\",\"Sealand claimed territory Suffolk year\",\"micronation territory claim Suffolk coast history\"]}\n← 2013ms ok 8013 chars\n\n→ search_web {\"query\":[\"Sealand expanded claimed 12 nautical miles 1987\",\"micronation annexed territory 1987\",\"Sealand claimed Harwich Felixstowe annexation\"]}\n\n→ read_url {\"url\":\"https://www.britannica.com/place/Sealand\"}\n← 1704ms ok 8449 chars\n← 8704ms ok 1095 chars\n\n→ read_url {\"url\":\"https://www.gonomad.com/5627-sealand-unruly-places-alastair-bonnett\"}\n← 10736ms ok 1021 chars\n\n→ search_web {\"query\":[\"Formula One 1987 South African drivers\",\"F1 1987 season South African drivers\"]}\n← 0ms error 128 chars\n\n→ search_web {\"query\":[\"Sealand 1987 F1 South African drivers\",\"1987 Formula One season drivers from South Africa\"]}\n← 0ms error 128 chars\n",
+          "stats": {
+            "duration_ms": 217275,
+            "tool_calls": 26,
+            "turns": 17,
+            "mcp_tool_ms": 57214,
+            "prompt_tokens": 308077,
+            "completion_tokens": 2238,
+            "cached_tokens": 87498
+          },
+          "duration_ms": 217282,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model failed to identify Dave Charlton and Luki Botha, instead concluding no matching year existed and mentioning different drivers from 1980."
+          }
+        },
+        {
+          "row": 496,
+          "reasoning_types": "Multiple constraints | Post processing | Temporal reasoning",
+          "problem": "In the largest Northern City in California, the widow of a firearms magnate built a infamous mansion that became a tourist attraction only nine months after her death in the early 1900s. The mansion is not only a magnet for ghost hunters and horror story writers, but also architecture enthusiasts as the owner of the house spent 22 years constructing and adding on additional rooms and stairways and features to the already intricate mansion. The house at one point had 500 rooms, 10,000 windows, 47 fireplaces, and 6 kitchens. What exact date was this structure added to the U.S. National Register of Historic Places?",
+          "gold": "August 7, 1974",
+          "answer": "The Winchester Mystery House in San Jose was added to the U.S. National Register of Historic Places on **August 7, 1974**.",
+          "trace": "\n→ search_web {\"query\":\"Winchester Mystery House added to National Register of Historic Places date\"}\n← 1138ms ok 2682 chars\n",
+          "stats": {
+            "duration_ms": 5781,
+            "tool_calls": 1,
+            "turns": 2,
+            "mcp_tool_ms": 1138,
+            "prompt_tokens": 4962,
+            "completion_tokens": 74,
+            "cached_tokens": 3996
+          },
+          "duration_ms": 5785,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer, August 7, 1974, matches the gold answer."
+          }
+        },
+        {
+          "row": 582,
+          "reasoning_types": "Multiple constraints",
+          "problem": "Where was Robert Vesco living when Bank of Credit and Commerce International was formally liquidated?",
+          "gold": "Cuba",
+          "answer": "Robert Vesco was living in Cuba when Bank of Credit and Commerce International was formally liquidated.",
+          "trace": "\n→ search_web {\"query\":\"[\\\"Robert Vesco\\\"] \\\"Bank of Credit and Commerce International\\\" liquidation 1991 where living\"}\n← 744ms ok 3493 chars\n",
+          "stats": {
+            "duration_ms": 6251,
+            "tool_calls": 1,
+            "turns": 2,
+            "mcp_tool_ms": 744,
+            "prompt_tokens": 5038,
+            "completion_tokens": 72,
+            "cached_tokens": 3887
+          },
+          "duration_ms": 6256,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "Both the model answer and the gold answer identify Cuba as where Robert Vesco was living."
+          }
+        },
+        {
+          "row": 605,
+          "reasoning_types": "Numerical reasoning | Tabular reasoning",
+          "problem": "How many years before the founding of Google, was George Orwell's book \"1984\" published?",
+          "gold": "49 years.",
+          "answer": "George Orwell's novel *1984* was published on June 8, **1949**. Google was founded in **1998**.\n\nTherefore, *1984* was published **49 years** before Google was founded.",
+          "trace": "\n→ search_web {\"query\":[\"George Orwell 1984 novel publication year\",\"Google founding year\"]}\n← 1124ms ok 5493 chars\n",
+          "stats": {
+            "duration_ms": 6869,
+            "tool_calls": 1,
+            "turns": 2,
+            "mcp_tool_ms": 1124,
+            "prompt_tokens": 5599,
+            "completion_tokens": 102,
+            "cached_tokens": 3886
+          },
+          "duration_ms": 6881,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model answer correctly states 49 years, matching the gold answer."
+          }
+        },
+        {
+          "row": 680,
+          "reasoning_types": "Numerical reasoning | Multiple constraints | Post processing | Temporal reasoning",
+          "problem": "As of May 2024, which female New Zealand Prime Minister was the oldest when they took office?",
+          "gold": "Helen Clark.",
+          "answer": "As of May 2024, New Zealand had two female Prime Ministers:\n\n*   **Dame Jenny Shipley**: She was **45 years old** when she took office on December 8, 1997 (born February 4, 1952).\n*   **Jacinda Ardern**: She was **37 years old** when she took office on October 26, 2017 (born July 26, 1980).\n\nTherefore, **Jenny Shipley** was the oldest when she took office.",
+          "trace": "\n→ search_web {\"query\":\"New Zealand Prime Minister Jenny Shipley age when took office 1997\"}\n\n→ search_web {\"query\":\"Jacinda Ardern age when became Prime Minister 2017\"}\n← 1100ms ok 2732 chars\n← 1312ms ok 2511 chars\n",
+          "stats": {
+            "duration_ms": 9960,
+            "tool_calls": 2,
+            "turns": 2,
+            "mcp_tool_ms": 2412,
+            "prompt_tokens": 5687,
+            "completion_tokens": 212,
+            "cached_tokens": 3929
+          },
+          "duration_ms": 9968,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answered Jenny Shipley instead of the gold answer Helen Clark."
+          }
+        },
+        {
+          "row": 700,
+          "reasoning_types": "Numerical reasoning | Tabular reasoning",
+          "problem": "How many more wins did the team with the number one seed from the NBA Western Conference in the 2020-2021 season have than the team with the fifth seed from the NBA Western Conference in the 2019-2020 season?",
+          "gold": "8",
+          "answer": "The Utah Jazz, as the #1 seed in the 2020-2021 NBA Western Conference, had 52 wins. The Denver Nuggets, as the #5 seed in the 2019-2020 NBA Western Conference, had 46 wins.\n\nTherefore, the team with the number one seed from the 2020-2021 season had 6 more wins (52 - 46 = 6) than the team with the fifth seed from the 2019-2020 season.",
+          "trace": "\n→ search_web {\"query\":\"2020-21 NBA Western Conference standings final wins Los Angeles Lakers 1 seed\"}\n\n→ search_web {\"query\":\"2019-20 NBA Western Conference standings 5th seed Denver Nuggets wins\"}\n← 928ms ok 2706 chars\n← 930ms ok 2644 chars\n\n→ read_url {\"url\":\"https://www.basketball-reference.com/leagues/NBA_2021_standings.html\"}\n\n→ read_url {\"url\":\"https://standingschart.com/nba/2019/west\"}\n← 1267ms ok 2050 chars\n← 2841ms ok 2325 chars\n",
+          "stats": {
+            "duration_ms": 38234,
+            "tool_calls": 4,
+            "turns": 3,
+            "mcp_tool_ms": 5966,
+            "prompt_tokens": 11751,
+            "completion_tokens": 388,
+            "cached_tokens": 7919
+          },
+          "duration_ms": 38243,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answered 6 wins, whereas the gold answer is 8."
+          }
+        },
+        {
+          "row": 727,
+          "reasoning_types": "Tabular reasoning | Temporal reasoning",
+          "problem": "Who was the team manager for Lee Jae-won's only football season as of January 1, 2024?",
+          "gold": "Yasuyuki Kishino",
+          "answer": "Based on my research, here's what I found:\n\n**Lee Jae-won (born 1992)** had only one football season — 2015 — playing for J3 League club **Kataller Toyama**, where he made 3 league appearances (0 goals). ([Wikipedia](https://en.wikipedia.org/wiki/Lee_Jae-won_(footballer,_born_1992)))\n\nDuring the 2015 season, Kataller Toyama had **two team managers**:\n\n1. **Yasuyuki Kishino (岸野靖之)** — started the season as head coach. He was dismissed on August 27, 2015. ([Kataller official website](https://www.kataller.co.jp/game/match-result/match-result2018-2); [J.League news](https://www.jleague.jp/news/article/3163))\n\n2. **Shigeo Sawairi (澤入重雄)** — took over as caretaker manager after Kishino's dismissal (from August 28, 2015 onward), serving as GM兼監督 (GM serving concurrently as manager). ([J.League news](https://www.jleague.jp/news/article/3163); [Transfermarkt](https://www.transfermarkt.com/kataller-toyama/startseite/verein/22173/saison_id/2015))\n\nLee Jae-won's J-League debut was on **March 15, 2015** (Matchday 1), which falls under **Yasuyuki Kishino's** tenure. Since Transfermarkt confirms his 3 appearances were made during the Kishino era (01/02/2015 – 27/08/2015) before the coaching change, the team manager during his playing time was **Yasuyuki Kishino (岸野靖之)**, with **Shigeo Sawairi (澤入重雄)** taking over mid-season. If all 3 of his appearances were in the first half of the season, then **Kishino** was his manager; if any were after August 27, then **Sawairi** was also a team manager he played under.\n\nGiven that Wikipedia lists his 3 appearances and the season had ~30+ matchdays before August, it is most likely all 3 occurred under Kishino, but the **2015 Kataller Toyama managers** were **Yasuyuki Kishino** (until late August) and **Shigeo Sawairi** (afterward).",
+          "trace": "\n→ search_web {\"query\":\"Lee Jae-won footballer Wikipedia\"}\n\n→ search_web {\"query\":\"\\\"Lee Jae-won\\\" football player club career\"}\n← 1058ms ok 2168 chars\n← 1150ms ok 2892 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Lee_Jae-won_(footballer,_born_1992)\"}\n← 375ms ok 4894 chars\n\n→ search_web {\"query\":\"Kataller Toyama manager 2015\"}\n\n→ search_web {\"query\":\"\\\"Kataller Toyama\\\" 2015 監督\"}\n← 818ms ok 2847 chars\n← 1117ms ok 2886 chars\n\n→ read_url {\"url\":\"https://www.transfermarkt.com/kataller-toyama/startseite/verein/22173/saison_id/2015\"}\n\n→ read_url {\"url\":\"https://www.transfermarkt.com/j3-league/trainerwechsel/wettbewerb/JAP3/saison_id/2015/plus/1\"}\n← 3849ms ok 804 chars\n← 4489ms ok 520 chars\n\n→ search_web {\"query\":\"\\\"이재원\\\" 1992 카ターレ富山 2015\"}\n\n→ read_url {\"url\":\"https://www.kataller.co.jp/game/match-result/match-result2018-2\"}\n← 1052ms ok 702 chars\n← 5008ms ok 444 chars\n\n→ read_url {\"url\":\"https://www.kataller.co.jp/all/press-release/\"}\n\n→ search_web {\"query\":\"Lee Jae-won 2015 Kataller Toyama appearances J.League 3 matches\"}\n← 1059ms ok 2803 chars\n← 4577ms ok 456 chars\n\n→ read_url {\"url\":\"http://soccer-db.net/team/index/1022/2015?la=e\"}\n← 9383ms ok 742 chars\n\n→ read_url {\"url\":\"https://www.besoccer.com/player/lee-jae-won-635720\"}\n\n→ read_url {\"url\":\"https://data.j-league.or.jp/SFPR01/search?competition_year_ex=2015&competition_frame_id_ex=3&competition_id_ex=399&team_id_ex=41&selectedCompetitionName=%EF%BC%AA%EF%BC%93%E3%83%AA%E3%83%BC%E3%82%B0&selectedCompetitionSubName=&selectedCompetitionYear=2015%E5%B9%B4&selectedTeamName=%E5%AF%8C%…\n← 2823ms ok 528 chars\n← 5923ms ok 649 chars\n\n→ search_web {\"query\":\"j-league.or.jp 2015 カターレ富山 イ・ジェウォン 出場試合数\"}\n← 746ms ok 2757 chars\n\n→ read_url {\"url\":\"https://ja.wikipedia.org/wiki/%E6%9D%8E%E5%9C%A8%E5%8E%9F\"}\n\n→ read_url {\"url\":\"https://ja.wikipedia.org/wiki/2015%E5%B9%B4%E3%81%AE%E3%82%AB%E3%82%BF%E3%83%BC%E3%83%AC%E5%AF%8C%E5%B1%B1\"}\n← 2059ms ok 426 chars\n← 2146ms ok 391 chars\n\n→ read_url {\"url\":\"https://data.j-league.or.jp/SFMS02/search?competition_years=2015&player_id=&player_name=%E6%9D%8E%E5%9C%A8%E5%8E%9F\"}\n\n→ search_web {\"query\":\"\\\"李在原\\\" カターレ富山 2015 出場 第1節 第2節 第3節\"}\n← 885ms ok 1268 chars\n← 2623ms ok 455 chars\n\n→ read_url {\"url\":\"http://www.jpost.com/sports/soccer/j-league-3-league-kataller-toyama-2015-manager-change-402000\"}\n\n→ search_web {\"query\":\"カターレ富山 2015年8月 岸野靖之監督 解任 澤入重雄 GM兼務\"}\n← 1046ms ok 1570 chars\n← 9704ms ok 2247 chars\n\n→ search_web {\"query\":\"李在原 2015 カターレ富山 出場試合数 Jリーグ 全試合\"}\n\n→ read_url {\"url\":\"https://www.wikiwand.com/ja/articles/%E6%9D%8E%E5%9C%A8%E5%8E%9F\"}\n← 1785ms ok 2791 chars\n← 7861ms ok 480 chars\n\n→ read_url {\"url\":\"https://www.football-lab.jp/toya/ranking?year=2015\"}\n← 5903ms ok 331 chars\n\n→ search_web {\"query\":\"\\\"李在原\\\" 2015 第1節 第2節 第3節 カターレ 途中出場 Jリーグ 3試合\"}\n\n→ search_web {\"query\":\"footballdatabase Lee Jaewon 1992 Kataller Toyama 2015 matches\"}\n← 675ms ok 681 chars\n← 6375ms ok 2533 chars\n\n→ read_url {\"url\":\"https://www.football-lab.jp/toya/match?year=2015\"}\n← 0ms error 128 chars\n\n→ read_url {\"url\":\"https://data.j-league.or.jp/SFMS02?match_card_id=17065\"}\n← 0ms error 128 chars\n",
+          "stats": {
+            "duration_ms": 213120,
+            "tool_calls": 28,
+            "turns": 17,
+            "mcp_tool_ms": 84489,
+            "prompt_tokens": 204389,
+            "completion_tokens": 2589,
+            "cached_tokens": 168831
+          },
+          "duration_ms": 213125,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model correctly identifies Yasuyuki Kishino as the team manager during Lee Jae-won's 2015 season appearances, while also noting the mid-season caretaker manager Shigeo Sawairi for completeness."
+          }
+        },
+        {
+          "row": 799,
+          "reasoning_types": "Numerical reasoning | Post processing",
+          "problem": "How many minutes longer is the men's marathon record time (as of June 2024) than the duration of the shortest war in history? If multiple conflicting durations are given for the war, use the shortest one. Round the answer to the nearest whole minute.",
+          "gold": "83",
+          "answer": "## Answer: about 81 minutes\n\n**Marathon record (as of June 2024):** Kelvin Kiptum's 2:00:35, set at the 2023 Chicago Marathon and ratified by World Athletics on 6 February 2024 — the men's marathon world record at that date (it stood until Sabastian Sawe's 1:59:30 in London in 2026).\nhttps://www.worldathletics.org/en/news/ratified-world-marathon-record-kelvin-kiptum\n\n**Shortest war in history:** The Anglo-Zanzibar War, 27 August 1896. Sources give durations of 38, 40 and 45 minutes; the shortest (and most often quoted) is **38 minutes**.\nhttps://en.wikipedia.org/wiki/Anglo-Zanzibar_War\n\n**Calculation:** 2:00:35 = 120 min 35 s; 120.58 − 38 = 82.58 min ≈ **81 minutes**... precisely 82.58 → **83 minutes** rounded to the nearest whole minute.\n\n**≈ 83 minutes longer.**",
+          "trace": "\n→ search_web {\"query\":\"men's marathon world record time June 2024\"}\n\n→ search_web {\"query\":\"shortest war in history duration Anglo-Zanzibar War\"}\n← 904ms ok 2840 chars\n← 1293ms ok 2961 chars\n\n→ read_url {\"url\":\"https://worldathletics.org/records/all-time-toplists/long-run/marathon/men/senior/outside-area?regionOfResidence=worldwide\"}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Anglo-Zanzibar_War\"}\n← 2187ms ok 2211 chars\n← 6292ms ok 2578 chars\n\n→ search_web {\"query\":\"Kelvin Kiptum 2:00:35 marathon world record Chicago 2023 ratified record as of 2024\"}\n← 1448ms ok 2729 chars\n",
+          "stats": {
+            "duration_ms": 60250,
+            "tool_calls": 5,
+            "turns": 4,
+            "mcp_tool_ms": 12124,
+            "prompt_tokens": 18625,
+            "completion_tokens": 621,
+            "cached_tokens": 14022
+          },
+          "duration_ms": 60259,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "Despite an initial typo of 81 minutes in the heading, the model self-corrects in the calculation and gives 83 minutes as its final answer, matching the gold answer."
+          }
+        }
+      ]
+    }
+  },
+  "finished_at": "2026-12-28T19:32:44.541Z"
+}

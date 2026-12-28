@@ -1,0 +1,39 @@
+{
+  "label": "super",
+  "model": "qwen4-35b-a3b-superadapter",
+  "base": "http://34.84.123.110:8080",
+  "deterministic": {
+    "text": "```json\n[2, 3, 5]\n```",
+    "usage": {
+      "completion_tokens": 44,
+      "prompt_tokens": 36,
+      "total_tokens": 80,
+      "prompt_tokens_details": {
+        "cached_tokens": 13
+      }
+    },
+    "timings": {
+      "cache_n": 13,
+      "prompt_n": 23,
+      "prompt_ms": 170.295,
+      "prompt_per_token_ms": 7.4041304347826085,
+      "prompt_per_second": 135.05974925863944,
+      "predicted_n": 44,
+      "predicted_ms": 329.712,
+      "predicted_per_token_ms": 7.667720930232558,
+      "predicted_per_second": 130.4168486436648,
+      "draft_n": 30,
+      "draft_n_accepted": 28
+    }
+  },
+  "vision": {
+    "text": "",
+    "ok": true
+  },
+  "concurrent4": {
+    "wall_ms": 3819,
+    "completion_tokens": 711,
+    "aggregate_tok_s": 186.17,
+    "ok": true
+  }
+}

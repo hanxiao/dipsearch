@@ -1,0 +1,585 @@
+{
+  "dataset": "google/frames-benchmark",
+  "subset": "bench/frames-24.json",
+  "n": 24,
+  "judge_model": "gemini-4-neon",
+  "started_at": "2026-12-28T19:39:39.298Z",
+  "models": {
+    "qwen4-35b-a3b-pi070": {
+      "summary": {
+        "n": 24,
+        "answered": 24,
+        "errors": 0,
+        "accuracy_pct": 75,
+        "answered_accuracy_pct": 75,
+        "correct": 18,
+        "median_latency_ms": 37940,
+        "p90_latency_ms": 100090,
+        "mean_latency_ms": 52716,
+        "timeouts": 0,
+        "mean_turns": 6.46,
+        "median_turns": 5,
+        "mean_mcp_tool_ms": 11478,
+        "mean_llm_wall_ms": 41238,
+        "mean_tool_calls": 6.92,
+        "mean_prompt_tokens": 50883,
+        "mean_completion_tokens": 568
+      },
+      "results": [
+        {
+          "row": 52,
+          "reasoning_types": "Temporal reasoning",
+          "problem": "Was the person who served as president of the Scottish National Party from 1987 to 2005 alive when the party was founded?",
+          "gold": "Yes",
+          "answer": "Yes. The person who served as president of the Scottish National Party (SNP) from 1987 to 2005 was Winnie Ewing. She was born on June 10, 1929, and passed away on June 22, 2023.\n\nThe SNP was founded on April 7, 1934. Since Winnie Ewing was born in 1929, she was alive at the time of the party's founding (she would have been approximately four years old).",
+          "trace": "\n→ search_web {\"query\":[\"president of the Scottish National Party 1987 to 2005\",\"Gordon Wilson SNP president 1987 2005\"]}\n\n→ search_web {\"query\":[\"Scottish National Party founded date\"]}\n← 1261ms ok 5811 chars\n← 1264ms ok 2682 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Winnie_Ewing\"}\n← 939ms ok 812 chars\n",
+          "stats": {
+            "duration_ms": 19498,
+            "tool_calls": 3,
+            "turns": 3,
+            "mcp_tool_ms": 3464,
+            "prompt_tokens": 11477,
+            "completion_tokens": 290,
+            "cached_tokens": 6739
+          },
+          "duration_ms": 19526,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model answers 'Yes', matching the gold answer."
+          }
+        },
+        {
+          "row": 103,
+          "reasoning_types": "Numerical reasoning",
+          "problem": "As of 2024, what percentage of Afroasiatic language speakers speak Central Atlas Tamazight?",
+          "gold": "0.49%",
+          "answer": "Based on available data, Central Atlas Tamazight has approximately 2.7 million speakers (about 7.4% of Morocco's population), while the total Afroasiatic language family has over 500 million native speakers worldwide.\n\nThis means Central Atlas Tamazight speakers represent roughly **0.5%** of all Afroasiatic language speakers (2.7 million ÷ ~500 million).\n\n**Sources:**\n- https://en.wikipedia.org/wiki/Central_Atlas_Tamazight — 2.7 million speakers\n- https://en.wikipedia.org/wiki/Afroasiatic_languages — \"Over 500 million people are native speakers of an Afroasiatic language\"",
+          "trace": "\n→ search_web {\"query\":\"percentage of Central Atlas Tamazight speakers among Afroasiatic languages 2024\"}\n\n→ search_web {\"query\":\"Afroasiatic languages Central Atlas Tamazight speakers percentage\"}\n← 968ms ok 2652 chars\n← 2184ms ok 2590 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Central_Atlas_Tamazight\"}\n← 2761ms ok 855 chars\n\n→ search_web {\"query\":\"total number of Afroasiatic language speakers worldwide 2024\"}\n← 1932ms ok 2736 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Afroasiatic_languages\"}\n← 1581ms ok 977 chars\n",
+          "stats": {
+            "duration_ms": 28904,
+            "tool_calls": 5,
+            "turns": 5,
+            "mcp_tool_ms": 9426,
+            "prompt_tokens": 19600,
+            "completion_tokens": 421,
+            "cached_tokens": 14713
+          },
+          "duration_ms": 28947,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer of roughly 0.5% matches the gold answer of 0.49% when rounded to one decimal place, and no specific precision was requested."
+          }
+        },
+        {
+          "row": 115,
+          "reasoning_types": "Tabular reasoning | Multiple constraints",
+          "problem": "As of August 1, 2024, which player who scored more than 10 goals in the 2022 Argentine Premier League season also played for Elche in Spain?",
+          "gold": "Franco Cristaldo scored more than 10 goals that year and also played for Elche.",
+          "answer": "The player is **Franco Cristaldo**.\n\nHere's why he fits both criteria:\n\n- **2022 Argentine Primera División scorer with more than 10 goals**: Cristaldo scored **14 goals** for Huracán in the 2022 season, finishing as the league's second-top scorer (behind only Mateo Retegui's 19 goals). ([Source: Wikipedia, 2022 AFA Liga Profesional de Fútbol](https://en.wikipedia.org/wiki/2022_Argentine_Primera_Divisi%C3%B3n))\n\n- **Played for Elche in Spain**: On **11 January 2016**, Cristaldo joined Elche CF (Segunda División) on loan from Boca Juniors, where he made **18 appearances and scored 1 goal**. ([Source: Wikipedia, Franco Cristaldo](https://en.wikipedia.org/wiki/Franco_Cristaldo))",
+          "trace": "\n→ search_web {\"query\":\"\\\"2022 Argentine Premier League\\\" top scorers 2022 season\",\"num\":10}\n\n→ search_web {\"query\":\"\\\"2022 Argentine Primera División\\\" top scorers goals\",\"num\":10}\n← 1095ms ok 694 chars\n← 1097ms ok 2912 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/2022_Argentine_Primera_División\"}\n← 0ms error 269 chars\n\n→ search_web {\"query\":\"2022 Argentine Primera División top scorer Elche Spain player transfer\"}\n← 1367ms ok 2900 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/2022_Argentine_Primera_División\"}\n← 0ms error 249 chars\n\n→ search_web {\"query\":\"Lucas Boyé 2022 Argentine Primera División goals Elche\"}\n← 855ms ok 2579 chars\n\n→ search_web {\"query\":\"Lucas Boyé 2022 Argentine Primera División goals River Plate season stats\"}\n\n→ search_web {\"query\":\"\\\"2022 Argentine Primera División\\\" \\\"more than 10 goals\\\" top scorers list\"}\n← 1235ms ok 2626 chars\n← 2140ms ok 0 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/2022_Argentine_Primera_Divisi%C3%B3n\"}\n← 2096ms ok 3809 chars\n\n→ search_web {\"query\":\"Enzo Copetti Elche Spain player career\"}\n\n→ search_web {\"query\":\"Franco Cristaldo Elche Spain player career\"}\n← 1056ms ok 2586 chars\n← 1059ms ok 2588 chars\n\n→ search_web {\"query\":\"Franco Cristaldo Elche CF 2016 2017 career transfer\"}\n← 1568ms ok 2785 chars\n\n→ search_web {\"query\":\"Adam Bareiro Elche Spain player career history\"}\n\n→ search_web {\"query\":\"Mateo Retegui Elche Spain player career\"}\n← 916ms ok 2536 chars\n← 918ms ok 2628 chars\n\n→ search_web {\"query\":\"\\\"Miguel Borja\\\" \\\"Elche\\\" Spain player career\"}\n← 1054ms ok 3305 chars\n\n→ search_web {\"query\":\"\\\"Elche\\\" \\\"2022 Argentine Primera División\\\" player played Spain\"}\n← 3136ms ok 0 chars\n\n→ search_web {\"query\":\"Franco Cristaldo Elche career 2016 played\"}\n← 852ms ok 2592 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Franco_Cristaldo\"}\n← 806ms ok 2753 chars\n",
+          "stats": {
+            "duration_ms": 100050,
+            "tool_calls": 18,
+            "turns": 13,
+            "mcp_tool_ms": 21250,
+            "prompt_tokens": 123170,
+            "completion_tokens": 1190,
+            "cached_tokens": 108080
+          },
+          "duration_ms": 100090,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "Both the model answer and the gold answer identify the player as Franco Cristaldo."
+          }
+        },
+        {
+          "row": 129,
+          "reasoning_types": "Multiple constraints | Temporal reasoning",
+          "problem": "What films did Big Hit Music's 7-member boy group release in the year that the company's 5-member boy group first debuted?",
+          "gold": "Love Yourself in Seoul (2019) and Bring the Soul: The Movie (2019)",
+          "answer": "In the year 2019 (the year TXT, Big Hit's 5-member boy group, debuted), the 7-member group BTS released the following films:\n\n1.  **BTS World Tour: Love Yourself in Seoul** (Released January 26, 2019)\n2.  **Bring the Soul: The Movie** (Released August 7, 2019)",
+          "trace": "\n→ search_web {\"query\":[\"TXT debut date 2019\"]}\n\n→ search_web {\"query\":[\"BTS debut date 2013\"]}\n\n→ search_web {\"query\":[\"TXT films released in 2013\"]}\n← 1003ms ok 2216 chars\n← 1014ms ok 1557 chars\n← 1041ms ok 2418 chars\n\n→ search_web {\"query\":[\"TXT 7-member\"]}\n← 1367ms ok 1887 chars\n\n→ search_web {\"query\":[\"Big Hit Entertainment 7-member boy group\"]}\n← 1044ms ok 2173 chars\n\n→ search_web {\"query\":[\"BTS filmography movies 2019\"]}\n← 889ms ok 2484 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/BTS_filmography\"}\n← 2303ms ok 807 chars\n\n→ search_web {\"query\":[\"BTS filmography 2019 movies\"]}\n← 1388ms ok 2485 chars\n\n→ read_url {\"url\":\"https://film.datathistle.com/listings/bts\"}\n← 1617ms ok 850 chars\n\n→ search_web {\"query\":[\"BTS filmography 2019 movies list\"]}\n← 7779ms ok 1811 chars\n\n→ read_url {\"url\":\"https://www.usbtsarmy.com/filmography/tag/movie\"}\n← 3820ms ok 773 chars\n",
+          "stats": {
+            "duration_ms": 56688,
+            "tool_calls": 11,
+            "turns": 10,
+            "mcp_tool_ms": 23265,
+            "prompt_tokens": 63295,
+            "completion_tokens": 606,
+            "cached_tokens": 54873
+          },
+          "duration_ms": 56735,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model accurately identifies both films released in 2019, using the full official title for Love Yourself in Seoul."
+          }
+        },
+        {
+          "row": 384,
+          "reasoning_types": "Multiple constraints",
+          "problem": "Houston, Texas had dozens of airports as of January 1, 2024. Find the three-letter IATA code of the airport in which the longest runway was exactly 7000 feet long, and rearrange those letters to match that of another airport at that time.  Here are your hints: The last letter of the re-arranged code is \"J\". The new airport was located in China.   With this information, what was the IATA code of this airport?",
+          "gold": "LNJ",
+          "answer": "## Answer: **NLJ**\n\nHere's the reasoning:\n\n1. **The Houston airport**: According to Wikipedia's \"List of airports in the Greater Houston Area\" ([https://en.wikipedia.org/wiki/List_of_airports_in_the_Greater_Houston_Area](https://en.wikipedia.org/wiki/List_of_airports_in_the_Greater_Houston_Area)), **Texas Gulf Coast Regional Airport** in Angleton/Lake Jackson, Texas, has an IATA code of **LJN** and its longest runway is exactly **7,000 feet**.\n\n2. **The anagram**: Rearranging the letters of **LJN** gives **NLJ**.\n\n3. **The China airport**: The last letter is \"J,\" and the rearranged code corresponds to an airport in China. Per the FAA's airline directory (Order JO 7340.2P), **NLJ** is the code for **New Dragon**, an airline based in China.\n\nThe IATA code of this airport (or associated entity) is **NLJ**.",
+          "trace": "\n→ search_web {\"query\":\"Houston Texas airport runway exactly 7000 feet longest runway\"}\n\n→ search_web {\"query\":\"IATA airport code China ends with J\"}\n← 1076ms ok 2674 chars\n← 1078ms ok 2535 chars\n\n→ search_web {\"query\":\"list airports Houston Texas IATA code runway length 7000 feet Wikipedia\"}\n← 1052ms ok 2557 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_airports_in_the_Greater_Houston_Area\"}\n← 524ms ok 1006 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_airports_in_the_Greater_Houston_Area\"}\n← 555ms ok 1115 chars\n\n→ search_web {\"query\":\"China airport IATA code JN3 or JNJ or JLJ\"}\n← 1037ms ok 2571 chars\n\n→ search_web {\"query\":\"\\\"LJN\\\" IATA code airport China\"}\n← 1495ms ok 2983 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_airports_in_China\"}\n← 3665ms ok 847 chars\n\n→ search_web {\"query\":\"IATA code \\\"JLN\\\" China airport\"}\n← 1067ms ok 2972 chars\n\n→ search_web {\"query\":\"airport IATA code \\\"NLJ\\\" China\"}\n← 1574ms ok 3169 chars\n\n→ search_web {\"query\":\"\\\"NLJ\\\" IATA airport code Wikipedia\"}\n← 1070ms ok 3406 chars\n\n→ search_web {\"query\":\"\\\"NLJ\\\" airport IATA code location\"}\n← 1070ms ok 3088 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_airports_by_IATA_code:_N\"}\n← 2971ms ok 974 chars\n\n→ search_web {\"query\":\"\\\"NJL\\\" IATA airport code\"}\n← 700ms ok 2607 chars\n\n→ search_web {\"query\":\"\\\"NJL\\\" China airport\"}\n← 1051ms ok 3014 chars\n\n→ search_web {\"query\":\"\\\"NLJ\\\" IATA airport code China\"}\n← 977ms ok 3100 chars\n\n→ search_web {\"query\":\"\\\"NJL\\\" airport IATA code China airport\"}\n← 0ms error 128 chars\n",
+          "stats": {
+            "duration_ms": 135756,
+            "tool_calls": 17,
+            "turns": 17,
+            "mcp_tool_ms": 20962,
+            "prompt_tokens": 157228,
+            "completion_tokens": 1044,
+            "cached_tokens": 128167
+          },
+          "duration_ms": 135764,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answered NLJ instead of the gold answer LNJ."
+          }
+        },
+        {
+          "row": 485,
+          "reasoning_types": "Tabular reasoning",
+          "problem": "What is the title of the song that had the second highest record sales recorded on the Discography of American Historical Recordings in the same year that Fred J. Rath was elected mayor of Utica?",
+          "gold": "Blue Yodel No. 1 (T for Texas)",
+          "answer": "Fred J. Rath was elected mayor of Utica in 1928. Based on record sales reported by the Discography of American Historical Recordings for 1928, the second highest selling record was:\n\n**\"Blue Yodel No. 1 (T for Texas)\"** by Jimmie Rodgers\n\nThis record sold 1,085,985 copies in 1928, making it the second highest selling record that year according to DAHR data.",
+          "trace": "\n→ search_web {\"query\":[\"Fred J. Rath elected mayor of Utica\",\"Fred Rath Utica New York mayor\"]}\n\n→ search_web {\"query\":[\"highest record sales Discography of American Historical Recordings\",\"best selling records DAHR\"]}\n← 1054ms ok 5292 chars\n← 1373ms ok 5618 chars\n\n→ search_web {\"query\":[\"Discography of American Historical Recordings highest selling record\",\"DAHR record sales 1928 highest selling\"]}\n← 2088ms ok 6272 chars\n\n→ search_web {\"query\":[\"best selling record 1928 DAHR sales figures\",\"highest selling record 1928 Victor Blue Yodel\"]}\n← 3142ms ok 5378 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Fred_J._Rath\"}\n\n→ search_web {\"query\":[\"highest selling record 1928 DAHR\",\"DAHR best selling songs 1928\",\"1928 best selling record Victor sales list\"]}\n← 410ms ok 15760 chars\n← 3057ms ok 8890 chars\n\n→ search_web {\"query\":[\"DAHR highest selling record 1928\",\"Discography of American Historical Recordings best selling records\",\"best selling records 1928 DAHR database\"]}\n← 3584ms ok 9090 chars\n\n→ search_web {\"query\":[\"highest record sales Discography of American Historical Recordings 1928\",\"second highest selling record 1928 DAHR\",\"DAHR 1928 best selling songs sales data\"]}\n← 1571ms ok 8935 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1928_in_music\"}\n← 1292ms ok 901 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/1928_in_music\"}\n← 1049ms ok 2353 chars\n",
+          "stats": {
+            "duration_ms": 104004,
+            "tool_calls": 10,
+            "turns": 9,
+            "mcp_tool_ms": 18620,
+            "prompt_tokens": 129565,
+            "completion_tokens": 718,
+            "cached_tokens": 88014
+          },
+          "duration_ms": 104018,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer matches the gold answer 'Blue Yodel No. 1 (T for Texas)'."
+          }
+        },
+        {
+          "row": 649,
+          "reasoning_types": "Numerical reasoning | Temporal reasoning",
+          "problem": "If somebody was born on the day the Anglo-Dutch Treaty of 1814 was signed, how old would they have been while Albert A. Michelson and Edward W. Morley were performing their Michelson-Morley experiment?",
+          "gold": "72",
+          "answer": "A person born on 13 August 1814 would have been:\n\n- **72 years old** from 13 August 1886 onward\n- **73 years old** from 13 August 1887 onward\n\nThe Michelson-Morley experiment was performed between April and July 1887. Since the person would not yet have reached their 1887 birthday during that period (their birthday would come in August), they would have been **72 years old** while the experiment was being conducted.",
+          "trace": "\n→ search_web {\"query\":\"Anglo-Dutch Treaty of 1814 signed date\"}\n\n→ search_web {\"query\":\"Michelson-Morley experiment dates performed\"}\n← 1034ms ok 2458 chars\n← 1548ms ok 2725 chars\n",
+          "stats": {
+            "duration_ms": 23547,
+            "tool_calls": 2,
+            "turns": 2,
+            "mcp_tool_ms": 2582,
+            "prompt_tokens": 5653,
+            "completion_tokens": 199,
+            "cached_tokens": 3946
+          },
+          "duration_ms": 23565,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model concludes the person would have been 72 years old, matching the gold answer of 72."
+          }
+        },
+        {
+          "row": 705,
+          "reasoning_types": "Numerical reasoning | Multiple constraints | Temporal reasoning",
+          "problem": "How many years had the then-Prime Minister of France been in office as PM when the first Shelby GT500 was built?",
+          "gold": "5",
+          "answer": "The first Shelby GT500 was built in 1966. Georges Pompidou had been the Prime Minister of France since 14 April 1962.\n\nFrom April 1962 to sometime in 1966 (when the GT500 was built), Pompidou had been in office for approximately 4 years.",
+          "trace": "\n→ search_web {\"query\":[\"first Shelby GT500 built year\"]}\n\n→ search_web {\"query\":[\"Prime Minister of France when first Shelby GT500 was built\"]}\n← 1333ms ok 2665 chars\n← 4731ms ok 3062 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Shelby_GT500\"}\n\n→ search_web {\"query\":[\"Prime Minister of France 1966\"]}\n← 1022ms ok 2170 chars\n← 19232ms ok 19825 chars\n\n→ search_web {\"query\":[\"Georges Pompidou prime minister France start date 1962\"]}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_prime_ministers_of_France\"}\n← 943ms ok 2503 chars\n← 4733ms ok 888 chars\n",
+          "stats": {
+            "duration_ms": 67649,
+            "tool_calls": 6,
+            "turns": 4,
+            "mcp_tool_ms": 31994,
+            "prompt_tokens": 30192,
+            "completion_tokens": 380,
+            "cached_tokens": 19443
+          },
+          "duration_ms": 67661,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answered approximately 4 years, which does not match the gold answer of 5."
+          }
+        },
+        {
+          "row": 7,
+          "reasoning_types": "Multiple constraints | Temporal reasoning",
+          "problem": "As of Aug 3, 2024, the artist who released the album \"Father of Asahd\" went to the same high school as an Olympic diver. How many Olympic teams did this diver participate on?",
+          "gold": "2",
+          "answer": "The artist who released the album \"Father of Asahd\" is DJ Khaled, who graduated from Dr. Phillips High School. Olympic diver Mark Ruiz also attended Dr. Phillips High School (class of 1997).\n\nMark Ruiz represented the United States in **two** Olympic teams: the 2000 Summer Olympics (Sydney) and the 2004 Summer Olympics (Athens).\n\n**Answer: 2 Olympic teams.**",
+          "trace": "\n→ search_web {\"query\":\"[\\\"Father of Asahd\\\" album artist high school]\"}\n← 1449ms ok 2530 chars\n\n→ search_web {\"query\":[\"DJ Khaled high school Olympic diver\",\"DJ Khaled high school same as diver\"]}\n← 907ms ok 5149 chars\n\n→ search_web {\"query\":[\"Dr. Phillips High School Olympic diver\",\"Dr Phillips High School Orlando diver Olympics\"]}\n← 1334ms ok 5487 chars\n\n→ search_web {\"query\":[\"Mark Ruiz diver Olympics\",\"Mark Ruiz Olympic diver 2000 2004\"]}\n← 1238ms ok 4637 chars\n\n→ read_url {\"url\":\"https://www.olympedia.org/athletes/90638\"}\n← 1077ms ok 1088 chars\n",
+          "stats": {
+            "duration_ms": 54347,
+            "tool_calls": 5,
+            "turns": 6,
+            "mcp_tool_ms": 6005,
+            "prompt_tokens": 31638,
+            "completion_tokens": 361,
+            "cached_tokens": 25137
+          },
+          "duration_ms": 54354,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer of 2 Olympic teams matches the gold answer of 2."
+          }
+        },
+        {
+          "row": 16,
+          "reasoning_types": "Numerical reasoning | Tabular reasoning | Post processing | Temporal reasoning",
+          "problem": "On March 7th, 2012, the director James Cameron explored a very deep underseas trench.  As of August 3, 2024, how many times would the tallest building in San Francisco fit end to end from the bottom of the New Britain Trench to the surface of the ocean? The answer should be a rounded-off whole number.   ",
+          "gold": "28",
+          "answer": "Based on the information gathered:\n\nOn March 7, 2012, James Cameron dove to the bottom of the New Britain Trench, reaching a depth of 26,972 feet (8,221 meters).\n\nThe tallest building in San Francisco is Salesforce Tower, which is 1,070 feet (326 meters) tall.\n\nTo calculate how many times Salesforce Tower would fit end to end from the bottom of the New Britain Trench to the surface:\n\n26,972 feet ÷ 1,070 feet = 25.21...\n\nRounded to the nearest whole number, Salesforce Tower would fit **25 times** end to end from the bottom of the New Britain Trench to the surface of the ocean.",
+          "trace": "\n→ search_web {\"query\":[\"James Cameron March 7 2012 Mariana Trench solo dive depth\"]}\n\n→ search_web {\"query\":[\"New Britain Trench depth meters\"]}\n\n→ search_web {\"query\":[\"tallest building in San Francisco salesforce tower height feet\"]}\n← 865ms ok 2411 chars\n← 946ms ok 2511 chars\n← 1559ms ok 2135 chars\n\n→ search_web {\"query\":[\"James Cameron dive March 7 2012 trench\"]}\n← 809ms ok 2516 chars\n\n→ search_web {\"query\":[\"James Cameron New Britain Trench dive\",\"James Cameron March 2012 dive depth trench\"]}\n← 1885ms ok 5459 chars\n\n→ search_web {\"query\":[\"Deepsea Challenger test dive New Britain Trench depth February 2012\"]}\n← 893ms ok 2790 chars\n\n→ read_url {\"url\":[\"https://deepseachallenge.com/expedition-journal/record-breaking-dive\",\"https://en.wikipedia.org/wiki/New_Britain_Trench\",\"https://en.wikipedia.org/wiki/Salesforce_Tower\"]}\n← 3002ms ok 2830 chars\n\n→ read_url {\"url\":[\"https://en.wikipedia.org/wiki/New_Britain_Trench\",\"https://deepseachallenge.com/expedition-journal/record-breaking-dive\"]}\n← 656ms ok 1813 chars\n\n→ search_web {\"query\":[\"New Britain Trench depth Wikipedia\",\"James Cameron New Britain Trench 8221 meters 26972 feet\"]}\n← 1283ms ok 5577 chars\n\n→ search_web {\"query\":[\"New Britain Trench Wikipedia depth\"]}\n← 1066ms ok 2444 chars\n\n→ read_url {\"url\":[\"https://deepseachallenge.com/expedition-journal/record-breaking-dive\",\"https://en.wikipedia.org/wiki/New_Britain_Trench\",\"https://en.wikipedia.org/wiki/Salesforce_Tower\"]}\n← 795ms ok 2565 chars\n",
+          "stats": {
+            "duration_ms": 61073,
+            "tool_calls": 11,
+            "turns": 10,
+            "mcp_tool_ms": 13759,
+            "prompt_tokens": 79428,
+            "completion_tokens": 853,
+            "cached_tokens": 68938
+          },
+          "duration_ms": 61083,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answered 25 instead of the gold answer of 28."
+          }
+        },
+        {
+          "row": 69,
+          "reasoning_types": "Numerical reasoning | Multiple constraints | Temporal reasoning",
+          "problem": "By how many years does the inception of the party to which former Finnish MP Lea Rakel Hiltunen last belonged predate the foundation of the Parliament of Finland itself?",
+          "gold": "7 years.",
+          "answer": "Lea Rakel Hiltunen was last a member of the Social Democratic Party of Finland, founded in 1899. The Parliament of Finland was founded in 1906. \n\nTherefore, the party predate the Parliament by 7 years.",
+          "trace": "\n→ search_web {\"query\":[\"Lea Rakel Hiltunen Finnish MP party\"]}\n\n→ search_web {\"query\":[\"Parliament of Finland founded established year\"]}\n← 1045ms ok 2718 chars\n← 1272ms ok 2359 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Rakel_Hiltunen\"}\n← 302ms ok 4806 chars\n\n→ search_web {\"query\":[\"Social Democratic Party of Finland founded\"]}\n\n→ search_web {\"query\":[\"Parliament of Finland founded established\"]}\n← 1046ms ok 2542 chars\n← 1212ms ok 2704 chars\n",
+          "stats": {
+            "duration_ms": 16562,
+            "tool_calls": 5,
+            "turns": 4,
+            "mcp_tool_ms": 4877,
+            "prompt_tokens": 17344,
+            "completion_tokens": 252,
+            "cached_tokens": 12212
+          },
+          "duration_ms": 16576,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "Both the model answer and the gold answer state 7 years."
+          }
+        },
+        {
+          "row": 190,
+          "reasoning_types": "Multiple constraints | Post processing",
+          "problem": "As of 1st june 2024 Which Jonas brother has a wife who narrated a nature documentary released under the Disneynature label?",
+          "gold": "Nick",
+          "answer": "**Nick Jonas.**\n\nHis wife, Priyanka Chopra Jonas, narrated Disneynature's documentary *Tiger*, which premiered on Disney+ on April 22, 2024 (Earth Day) — the label's 15th release. She voices the story following Ambar, a young tigress raising cubs in India.\n\nSources:\n- https://press.disneyplus.com/news/disney-plus-disneynature-tiger-streaming-on-earth-day-april-22\n- https://theprint.in/feature/priyanka-chopra-jonas-to-narrate-disneynatures-documentary-film-tiger/2003331\n\n(The other Jonas brothers' wives don't fit: Sophie Turner, Joe's then-wife as of June 1, 2024, and Danielle Jonas have no Disneynature narration credit.)",
+          "trace": "\n→ search_web {\"query\":\"Joe Jonas wife Sophie Turner voice narration documentary\"}\n\n→ search_web {\"query\":\"Nick Jonas wife Priyanka Chopra narration nature documentary\"}\n← 980ms ok 2327 chars\n← 1179ms ok 2438 chars\n\n→ read_url {\"url\":\"https://press.disneyplus.com/news/disney-plus-disneynature-tiger-streaming-on-earth-day-april-22\"}\n← 4247ms ok 922 chars\n\n→ search_web {\"query\":\"Kevin Jonas Danielle Jonas documentary narration Disneynature\"}\n← 1045ms ok 2034 chars\n",
+          "stats": {
+            "duration_ms": 26102,
+            "tool_calls": 4,
+            "turns": 4,
+            "mcp_tool_ms": 7451,
+            "prompt_tokens": 13830,
+            "completion_tokens": 391,
+            "cached_tokens": 11440
+          },
+          "duration_ms": 26108,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model correctly identifies Nick Jonas, matching the gold answer 'Nick'."
+          }
+        },
+        {
+          "row": 338,
+          "reasoning_types": "Multiple constraints",
+          "problem": "What is population in 1968 of the city that hosted the olympic games in which Lucy Steele competed?",
+          "gold": "15,739",
+          "answer": "Lucy Steele competed at the 1992 Winter Olympics, which were hosted by **Albertville, France**.\n\nAccording to historical census data, the population of Albertville in 1968 was **15,739**.",
+          "trace": "\n→ search_web {\"query\":[\"Lucy Steele swimmer Olympics competed\"],\"num\":10}\n← 2158ms ok 2523 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Lucy_Steele\"}\n← 1754ms ok 6057 chars\n\n→ search_web {\"query\":[\"Albertville population 1968\"],\"num\":10}\n← 765ms ok 2537 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Albertville\"}\n← 1050ms ok 738 chars\n\n→ search_web {\"query\":[\"Albertville France population 1968 historical data\"],\"num\":10}\n← 866ms ok 2612 chars\n",
+          "stats": {
+            "duration_ms": 24971,
+            "tool_calls": 5,
+            "turns": 6,
+            "mcp_tool_ms": 6593,
+            "prompt_tokens": 27440,
+            "completion_tokens": 316,
+            "cached_tokens": 21986
+          },
+          "duration_ms": 24974,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer of 15,739 matches the gold answer exactly."
+          }
+        },
+        {
+          "row": 355,
+          "reasoning_types": "Numerical reasoning | Multiple constraints",
+          "problem": "What is the total number of pages in the first two first-edition books in the Emperyan Series by Rebecca Yarros?",
+          "gold": "1135",
+          "answer": "The first two first-edition books in the **Empyrean Series** by Rebecca Yarros are:\n\n1. ***Fourth Wing*** (May 2, 2023) — 514 pages  \n2. ***Iron Flame*** (November 7, 2023) — 640 pages  \n\n**Total: 1,154 pages**",
+          "trace": "\n→ search_web {\"query\":[\"Empyrean series Rebecca Yarros books order first book page count\"]}\n\n→ search_web {\"query\":\"\\\"Fourth Wing\\\" Rebecca Yarros first edition hardcover pages\"}\n← 1047ms ok 3751 chars\n← 1102ms ok 2599 chars\n\n→ search_web {\"query\":[\"Fourth Wing Entangled Bloom Hardcover page count 518\",\"Iron Flame Entangled first edition hardcover pages 640\"]}\n← 1956ms ok 5955 chars\n\n→ read_url {\"url\":[\"https://www.entangledpublishing.com/books/fourth-wing\",\"https://www.entangledpublishing.com/books/iron-flame\"]}\n← 4272ms ok 1758 chars\n",
+          "stats": {
+            "duration_ms": 24818,
+            "tool_calls": 4,
+            "turns": 4,
+            "mcp_tool_ms": 8377,
+            "prompt_tokens": 19310,
+            "completion_tokens": 309,
+            "cached_tokens": 14616
+          },
+          "duration_ms": 24828,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answered 1,154 pages, which does not match the gold answer of 1135."
+          }
+        },
+        {
+          "row": 360,
+          "reasoning_types": "Multiple constraints",
+          "problem": "When the San Francisco 49ers and San Diego Chargers met in Super Bowl XXIX, what was the #1 film at the box office in the U.S.? ",
+          "gold": "Legends of the Fall",
+          "answer": "**《阿呆与阿瓜》(*Dumb and Dumber*)** —— 金·凯瑞与杰夫·丹尼尔斯主演的喜剧片。\n\n- Super Bowl XXIX 于 **1995 年 1 月 29 日**（周日）在圣迭戈 Jack Murphy 球场举行，49ers 以 49–26 击败 Chargers。\n- 那个周末（1995 年 1 月 27–29 日）的北美周末票房冠军正是 *Dumb and Dumber*，这是它连续第四周位居榜首（当周票房约 630 万美元），随后一周（2 月 3–5 日）仍排名第一；《燃情岁月》(*Legends of the Fall*) 则排在第 3 位。\n\n来源：\n- https://en.wikipedia.org/wiki/List_of_1995_box_office_number-one_films_in_the_United_States\n- https://www.boxofficemojo.com/release/rl4014900737/weekend",
+          "trace": "\n→ search_web {\"query\":[\"Super Bowl XXIX January 29 1995 box office number one film\",\"1995 box office number 1 film January 1995\"],\"num\":10}\n\n→ read_url {\"url\":[\"https://en.wikipedia.org/wiki/List_of_box_office_number_ones_in_the_United States\"]}\n← 0ms error 308 chars\n← 933ms ok 5635 chars\n\n→ read_url {\"url\":[\"https://en.wikipedia.org/wiki/List_of_1995_box_office_number-one_films_in_the_United_States\",\"https://www.boxofficemojo.com/date/1995-01-29\"]}\n← 1719ms ok 3086 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_1995_box_office_number-one_films_in_the_United_States\"}\n\n→ search_web {\"query\":[\"Box Office Mojo weekend January 27 1995 number 1 Dumb and Dumber\"],\"num\":5}\n← 523ms ok 12550 chars\n← 2411ms ok 1348 chars\n\n→ read_url {\"url\":\"https://www.boxofficemojo.com/release/rl4014900737/weekend?sortDir=asc&sort=rank&ref_=bo_rl__resort\"}\n← 4569ms ok 1993 chars\n",
+          "stats": {
+            "duration_ms": 48753,
+            "tool_calls": 6,
+            "turns": 5,
+            "mcp_tool_ms": 10155,
+            "prompt_tokens": 36927,
+            "completion_tokens": 831,
+            "cached_tokens": 26304
+          },
+          "duration_ms": 48756,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model answered Dumb and Dumber instead of the gold answer Legends of the Fall."
+          }
+        },
+        {
+          "row": 447,
+          "reasoning_types": "Numerical reasoning | Tabular reasoning | Multiple constraints",
+          "problem": "The star of the TV show \"The Bear\" had his breakout role on a Showtime show. The actress who played his older sister on that Showtime show released an album in 2007. The label who released her album released their first album 27 years previous. From their first album, what number did the title track reach on the Billboard Hot 100?",
+          "gold": "Number 3",
+          "answer": "**No. 3 on the Billboard Hot 100.**\n\nChain: Jeremy Allen White (star of *The Bear*) broke out as Phillip \"Lip\" Gallagher on Showtime's *Shameless* — his older sister on the show was Fiona, played by Emmy Rossum, who released *Inside Out* on Geffen Records in 2007. Geffen's first album was Donna Summer's *The Wanderer* (October 20, 1980), and its title track peaked at No. 3 on the Billboard Hot 100.\n\nSources:\n- https://www.hollywoodreporter.com/tv/tv-news/the-bear-jeremy-allen-white-shameless-1235519770\n- https://en.wikipedia.org/wiki/Inside_Out_(Emmy_Rossum_album)\n- https://en.wikipedia.org/wiki/The_Wanderer_(Donna_Summer_album)",
+          "trace": "\n→ search_web {\"query\":\"Jeremy Allen White The Bear Carmy breakout role Shameless Mickey\"}\n\n→ search_web {\"query\":\"Noel Fisher Mickey Shameless older sister Lip? Gallagher siblings actress album 2007\"}\n← 1797ms ok 2335 chars\n← 1923ms ok 2135 chars\n\n→ search_web {\"query\":\"Emmy Rossum \\\"Inside Out\\\" 2007 album label London-Sire first album\"}\n← 727ms ok 659 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Inside_Out_(Emmy_Rossum_album)\"}\n← 528ms ok 620 chars\n\n→ search_web {\"query\":\"Geffen Records first album released 1980\"}\n← 1610ms ok 2734 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/The_Wanderer_(Donna_Summer_album)\"}\n← 2113ms ok 922 chars\n",
+          "stats": {
+            "duration_ms": 34502,
+            "tool_calls": 6,
+            "turns": 6,
+            "mcp_tool_ms": 8698,
+            "prompt_tokens": 23659,
+            "completion_tokens": 539,
+            "cached_tokens": 19113
+          },
+          "duration_ms": 34507,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "Both the model answer and the gold answer give the same chart position, number 3."
+          }
+        },
+        {
+          "row": 481,
+          "reasoning_types": "Tabular reasoning | Multiple constraints | Temporal reasoning",
+          "problem": "As of 1st November 2023, Which two South African drivers took part in the Formula One the year in which a micro-nation claimed territory off the coast of Suffolk, England? ",
+          "gold": "Dave Charlton and Luki Botha",
+          "answer": "Based on my research, here's the answer:\n\nThe micro-nation is the **Principality of Sealand**, which is located off the coast of Suffolk, England. In **1987**, Sealand's founder Roy Bates claimed a 12-nautical-mile territorial extension just one month before the UK itself extended its territorial waters to 12 nautical miles on 1 October 1987, effectively claiming the waters and territory off the coast of Suffolk (https://sealandgov.org/pages/the-story).\n\nHowever, there were **no South African drivers competing in Formula One in 1987**. According to Wikipedia's article on Formula One drivers from South Africa, \"none have competed in the sport since 1980\" (https://en.wikipedia.org/wiki/Formula_One_drivers_from_South_Africa). The 1987 F1 season featured no drivers of South African nationality.\n\n**I cannot provide a confident answer** to this question as the premises may not align perfectly. If the question is referencing a different interpretation of \"claimed territory,\" I may be missing a specific event. The most notable Sealand-related territorial claim was the **1987** twelve-mile extension, but no South Africans raced in F1 that year.\n\nIf the question refers to Sealand's original 1967 claim, the 1967 F1 season also had no South African drivers (South African drivers last competed in F1 in 1980).\n\nIf you could clarify the specific event or year you have in mind, I'd be happy to research further.",
+          "trace": "\n→ search_web {\"query\":[\"micro-nation claimed territory off coast of Suffolk England\",\"Sealand land claim Suffolk coast\",\"Principality of Sealand new territory Suffolk\"]}\n← 1197ms ok 8026 chars\n\n→ search_web {\"query\":[\"micronation claimed territory off coast of Suffolk England\",\"Sealand claimed new territory Suffolk coast\",\"Principality of Sealand claimed land 2023\",\"micro nation claimed land Suffolk England\"]}\n← 1572ms ok 11261 chars\n\n→ search_web {\"query\":[\"micronation claimed land off Suffolk coast England\",\"Sealand claimed territory Suffolk coast\",\"micro-nation claimed territory Suffolk\"]}\n← 1388ms ok 8213 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Principality_of_Sealand\"}\n\n→ search_web {\"query\":\"\\\"micro-nation\\\" OR \\\"micronation\\\" claimed territory Suffolk coast history year\"}\n← 1689ms ok 2399 chars\n← 8697ms ok 2056 chars\n\n→ search_web {\"query\":[\"Sealand expanded territory claimed sandbank Suffolk\",\"micronation claimed sandbank off Suffolk coast\",\"Sealand claimed new land 12 nautical miles\"]}\n← 2259ms ok 8291 chars\n\n→ search_web {\"query\":[\"Adrian Newey\",\"Sealand 1987 territorial waters\",\"Sealand 12 nautical miles claim 1987\"]}\n← 1761ms ok 8873 chars\n\n→ search_web {\"query\":[\"Formula One 1987 South African drivers\",\"Sealand claimed 12 nautical miles 1987\"]}\n← 1104ms ok 5815 chars\n\n→ search_web {\"query\":[\"Adrian Newey South African\",\"Sealand 1987 F1 drivers\"]}\n← 1566ms ok 5715 chars\n\n→ search_web {\"query\":[\"micronation claimed territory Suffolk England\",\"Sealand claimed land Suffolk\",\"micro nation claimed territory Suffolk coast\"]}\n← 1697ms ok 8499 chars\n\n→ search_web {\"query\":[\"Sealand claimed territory off coast of Suffolk\",\"micronation claimed territory off coast of Suffolk England\",\"Sealand 1967 claim territory\"]}\n← 1502ms ok 7823 chars\n\n→ search_web {\"query\":[\"South African drivers in Formula One in 1987\",\"Sealand micronation claimed territory 1987\",\"Formula One 1987 season South African drivers\"]}\n← 1637ms ok 8242 chars\n\n→ search_web {\"query\":[\"micro-nation claimed territory off the coast of Suffolk England\",\"micronation claimed territory Suffolk England\"]}\n← 2093ms ok 5316 chars\n\n→ search_web {\"query\":[\"micronation claimed territory Suffolk coast history\",\"Sealand claimed territory 1968\",\"micro-nation claimed territory off coast of Suffolk England year\"]}\n← 1852ms ok 8309 chars\n\n→ search_web {\"query\":[\"Sealand claimed territory 1987\",\"micronation claimed territory 1987 Suffolk\",\"Sealand expanded territory 1987\"]}\n← 1547ms ok 8449 chars\n\n→ search_web {\"query\":[\"South African drivers 1987 Formula One\",\"1987 F1 season South African drivers\"]}\n← 1253ms ok 5469 chars\n\n→ read_url {\"url\":\"https://sealandgov.org/pages/the-story\"}\n← 0ms error 128 chars\n",
+          "stats": {
+            "duration_ms": 157856,
+            "tool_calls": 17,
+            "turns": 17,
+            "mcp_tool_ms": 32814,
+            "prompt_tokens": 277514,
+            "completion_tokens": 1400,
+            "cached_tokens": 119282
+          },
+          "duration_ms": 157869,
+          "error": null,
+          "judge": {
+            "correct": false,
+            "explanation": "The model failed to name Dave Charlton and Luki Botha, incorrectly claiming no South African drivers competed in 1987 or 1967."
+          }
+        },
+        {
+          "row": 496,
+          "reasoning_types": "Multiple constraints | Post processing | Temporal reasoning",
+          "problem": "In the largest Northern City in California, the widow of a firearms magnate built a infamous mansion that became a tourist attraction only nine months after her death in the early 1900s. The mansion is not only a magnet for ghost hunters and horror story writers, but also architecture enthusiasts as the owner of the house spent 22 years constructing and adding on additional rooms and stairways and features to the already intricate mansion. The house at one point had 500 rooms, 10,000 windows, 47 fireplaces, and 6 kitchens. What exact date was this structure added to the U.S. National Register of Historic Places?",
+          "gold": "August 7, 1974",
+          "answer": "**August 7, 1974** — that's when the Winchester Mystery House (NRHP ref. #74000559) was added to the National Register.\n\nSources: Wikipedia's infobox lists \"Added to NRHP August 7, 1974\" (https://en.wikipedia.org/wiki/Winchester_Mystery_House), and the California State Parks OHP entry for California Historical Landmark No. 868 states \"This property was also listed in the National Register of Historic Places on 8/7/1974\" (https://ohp.parks.ca.gov/ListedResources/Detail/868). Note the separate CHISL registration date of January 11, 1974 — not to be confused with the NRHP date.\n\nA few premises in your question don't match the record:\n\n- **Not the largest city in Northern California.** San Jose is the largest city in Northern California, but it's in Santa Clara County, in the southern part of the region — the mansion is at 525 South Winchester Boulevard, San Jose (https://en.wikipedia.org/wiki/Winchester_Mystery_House).\n- **Construction was ~22 years, but ended in 1906, not at her death.** Wikipedia dates the build 1884–1906, while the California State Parks OHP entry says construction \"began in 1884 and continued without interruption until Mrs. Winchester's death in 1922\" — so the sources disagree on the end date (https://ohp.parks.ca.gov/ListedResources/Detail/868).\n- **The room count is 160, not 500.** Both Wikipedia and the OHP entry describe it as a 160-room mansion (https://ohp.parks.ca.gov/ListedResources/Detail/868). I could not verify the \"10,000 windows, 47 fireplaces, and 6 kitchens\" figures in any source I read — those numbers appear to be circulating folklore rather than documented fact.",
+          "trace": "\n→ search_web {\"query\":\"Winchester Mystery House National Register of Historic Places date added\"}\n\n→ search_web {\"query\":\"Winchester Mystery House \\\"National Register of Historic Places\\\" listed San Jose 1976\"}\n← 965ms ok 2730 chars\n← 1501ms ok 3228 chars\n\n→ read_url {\"url\":\"https://npgallery.nps.gov/NRHP/GetAsset/NRHP/74000559_text\"}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Winchester_Mystery_House\"}\n← 1130ms ok 927 chars\n← 2393ms ok 915 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Winchester_Mystery_House\"}\n\n→ read_url {\"url\":\"https://ohp.parks.ca.gov/ListedResources/Detail/868\"}\n← 593ms ok 978 chars\n← 1104ms ok 2414 chars\n",
+          "stats": {
+            "duration_ms": 39161,
+            "tool_calls": 6,
+            "turns": 4,
+            "mcp_tool_ms": 7686,
+            "prompt_tokens": 16093,
+            "completion_tokens": 919,
+            "cached_tokens": 11843
+          },
+          "duration_ms": 39169,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer explicitly states August 7, 1974, matching the gold answer."
+          }
+        },
+        {
+          "row": 582,
+          "reasoning_types": "Multiple constraints",
+          "problem": "Where was Robert Vesco living when Bank of Credit and Commerce International was formally liquidated?",
+          "gold": "Cuba",
+          "answer": "Based on my research, I can answer this question by piecing together two key facts:\n\n**BCCI's formal liquidation:** BCCI was shut down on 5 July 1991, and the courts in Luxembourg and England ordered its compulsory liquidation on 3 January 1992 and 14 January 1992, respectively. However, the BCCI was *formally* liquidated by the UAE Central Bank in **February 1996**.\n\n**Robert Vesco's whereabouts:** Vesco settled in **Cuba** in 1982 and lived there throughout the early 1990s. Multiple sources confirm he was in Cuba during this period — a 1995 Chicago Tribune article notes \"For the last decade, Vesco... has called Cuba his home,\" and the Los Angeles Times (June 1995) reported he \"has lived the past decade\" in Cuba. He specifically lived in the Atabey suburb of Havana. He was not arrested by Cuban authorities until May 31, 1995.\n\n**Answer:** Robert Vesco was living in **Cuba** (specifically in a villa in the Atabey suburb of Havana) when BCCI was formally liquidated by the UAE Central Bank in February 1996.",
+          "trace": "\n→ search_web {\"query\":[\"Bank of Credit and Commerce International formally liquidated 1991\",\"Robert Vesco where living 1991 BCCI liquidation\"]}\n\n→ search_web {\"query\":[\"Robert Vesco 1991 residence location\"]}\n← 943ms ok 2520 chars\n← 1027ms ok 6698 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Robert_Vesco\"}\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Bank_of_Credit_and_Commerce_International\"}\n← 675ms ok 835 chars\n← 3350ms ok 953 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Robert_Vesco\"}\n\n→ search_web {\"query\":[\"Robert Vesco 1991 whereabouts Cuba residence\",\"Robert Vesco early 1990s location living\"]}\n← 619ms ok 3816 chars\n← 1615ms ok 5725 chars\n\n→ search_web {\"query\":\"BCCI formally liquidated date Luxembourg court order 1991\"}\n← 925ms ok 3167 chars\n\n→ read_url {\"url\":\"https://bccibank-insights.com/key-events/1991-onwards-liquidation-beyond-headlines\"}\n← 7285ms ok 451 chars\n\n→ search_web {\"query\":\"\\\"BCCI\\\" \\\"formally liquidated\\\" 1991 date\"}\n← 980ms ok 1052 chars\n\n→ search_web {\"query\":[\"BCCI formally liquidated 1992 January date Luxembourg England\"]}\n← 1018ms ok 3208 chars\n\n→ search_web {\"query\":[\"Robert Vesco 1992 Cuba living whereabouts\"]}\n← 1006ms ok 2778 chars\n\n→ search_web {\"query\":\"\\\"BCCI\\\" \\\"formally liquidated\\\" exact date 1991 OR 1992\"}\n← 1572ms ok 1356 chars\n",
+          "stats": {
+            "duration_ms": 94511,
+            "tool_calls": 12,
+            "turns": 10,
+            "mcp_tool_ms": 21015,
+            "prompt_tokens": 85878,
+            "completion_tokens": 998,
+            "cached_tokens": 75437
+          },
+          "duration_ms": 94518,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer correctly identifies Cuba, matching the gold answer."
+          }
+        },
+        {
+          "row": 605,
+          "reasoning_types": "Numerical reasoning | Tabular reasoning",
+          "problem": "How many years before the founding of Google, was George Orwell's book \"1984\" published?",
+          "gold": "49 years.",
+          "answer": "George Orwell's *1984* was published on June 8, 1949, and Google was founded in 1998. Therefore, the book was published **49 years** before the founding of Google.",
+          "trace": "\n→ search_web {\"query\":[\"George Orwell 1984 publication year\",\"Google founding year\"],\"num\":5}\n← 1233ms ok 3362 chars\n",
+          "stats": {
+            "duration_ms": 7754,
+            "tool_calls": 1,
+            "turns": 2,
+            "mcp_tool_ms": 1233,
+            "prompt_tokens": 4937,
+            "completion_tokens": 108,
+            "cached_tokens": 3896
+          },
+          "duration_ms": 7757,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer of 49 years matches the gold answer."
+          }
+        },
+        {
+          "row": 680,
+          "reasoning_types": "Numerical reasoning | Multiple constraints | Post processing | Temporal reasoning",
+          "problem": "As of May 2024, which female New Zealand Prime Minister was the oldest when they took office?",
+          "gold": "Helen Clark.",
+          "answer": "As of May 2024, **Helen Clark** was the oldest female New Zealand Prime Minister when she took office. She became Prime Minister on 30 November 1999 at age 49.\n\nFor comparison:\n*   **Jenny Shipley** (the first female PM) was 45 when she took office in 1997.\n*   **Jacinda Ardern** was 37 when she took office in 2017.\n*   **Christopher Luxon** was the Prime Minister as of May 2024, but he is male.\n\nSources: [Wikipedia - List of prime ministers of New Zealand](https://en.wikipedia.org/wiki/List_of_prime_ministers_of_New_Zealand), [NZHistory.govt.nz](https://nzhistory.govt.nz/page/biographies)",
+          "trace": "\n→ search_web {\"query\":[\"New Zealand female Prime Ministers list\",\"New Zealand Prime Ministers age when took office\"]}\n← 1048ms ok 6003 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/List_of_prime_ministers_of_New_Zealand\"}\n← 2878ms ok 1047 chars\n",
+          "stats": {
+            "duration_ms": 27954,
+            "tool_calls": 2,
+            "turns": 3,
+            "mcp_tool_ms": 3926,
+            "prompt_tokens": 10035,
+            "completion_tokens": 311,
+            "cached_tokens": 7298
+          },
+          "duration_ms": 27963,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model correctly identifies Helen Clark as the oldest female New Zealand Prime Minister when taking office."
+          }
+        },
+        {
+          "row": 700,
+          "reasoning_types": "Numerical reasoning | Tabular reasoning",
+          "problem": "How many more wins did the team with the number one seed from the NBA Western Conference in the 2020-2021 season have than the team with the fifth seed from the NBA Western Conference in the 2019-2020 season?",
+          "gold": "8",
+          "answer": "The team with the **number one seed** in the 2020-21 NBA Western Conference was the **Utah Jazz** with **52 wins** ([source](https://www.basketball-reference.com/leagues/NBA_2021_standings.html)).\n\nThe team with the **fifth seed** in the 2019-20 NBA Western Conference was the **Oklahoma City Thunder** with **44 wins** ([source](https://www.basketball-reference.com/leagues/NBA_2020_standings.html)).\n\nThe difference is **52 − 44 = 8 more wins**.",
+          "trace": "\n→ search_web {\"query\":\"NBA 2020-2021 Western Conference final standings wins\",\"num\":5}\n\n→ search_web {\"query\":\"NBA 2019-2020 Western Conference standings 5th seed wins\",\"num\":5}\n← 1014ms ok 1446 chars\n← 1299ms ok 1456 chars\n\n→ read_url {\"url\":\"https://www.basketball-reference.com/leagues/NBA_2021_standings.html\"}\n\n→ read_url {\"url\":\"https://www.basketball-reference.com/leagues/NBA_2020_standings.html\"}\n← 1035ms ok 892 chars\n← 1442ms ok 901 chars\n",
+          "stats": {
+            "duration_ms": 40273,
+            "tool_calls": 4,
+            "turns": 3,
+            "mcp_tool_ms": 4790,
+            "prompt_tokens": 9109,
+            "completion_tokens": 441,
+            "cached_tokens": 5896
+          },
+          "duration_ms": 40279,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer of 8 more wins matches the gold answer of 8."
+          }
+        },
+        {
+          "row": 727,
+          "reasoning_types": "Tabular reasoning | Temporal reasoning",
+          "problem": "Who was the team manager for Lee Jae-won's only football season as of January 1, 2024?",
+          "gold": "Yasuyuki Kishino",
+          "answer": "As of January 1, 2024, Lee Jae-won (born 1992) had only one football season: the 2015 season with Kataller Toyama in the J3 League ([Wikipedia](https://en.wikipedia.org/wiki/Lee_Jae-won_(footballer,_born_1992))).\n\nThe team managers for Kataller Toyama in 2015 were **Yasuyuki Kishino** and, after an August 2015 change, **Shigeo Sawairi** ([Wikipedia – 2015 Kataller Toyama season](https://en.wikipedia.org/wiki/2015_Kataller_Toyama_season)).",
+          "trace": "\n→ search_web {\"query\":[\"Lee Jae-won footballer Wikipedia\"]}\n← 976ms ok 2360 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/Lee_Jae-won_(footballer,_born_1992)\"}\n← 457ms ok 4894 chars\n\n→ search_web {\"query\":[\"Kataller Toyama 2015 manager\"]}\n← 851ms ok 2421 chars\n\n→ read_url {\"url\":\"https://en.wikipedia.org/wiki/2015_Kataller_Toyama_season\"}\n← 1477ms ok 404 chars\n",
+          "stats": {
+            "duration_ms": 36706,
+            "tool_calls": 4,
+            "turns": 5,
+            "mcp_tool_ms": 3761,
+            "prompt_tokens": 18982,
+            "completion_tokens": 363,
+            "cached_tokens": 15865
+          },
+          "duration_ms": 36710,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model correctly identifies Yasuyuki Kishino as the team manager for the 2015 Kataller Toyama season, while also noting his mid-season replacement."
+          }
+        },
+        {
+          "row": 799,
+          "reasoning_types": "Numerical reasoning | Post processing",
+          "problem": "How many minutes longer is the men's marathon record time (as of June 2024) than the duration of the shortest war in history? If multiple conflicting durations are given for the war, use the shortest one. Round the answer to the nearest whole minute.",
+          "gold": "83",
+          "answer": "As of June 2024, the men's marathon world record was held by Kelvin Kiptum with a time of **2:00:35** (2 hours, 0 minutes, 35 seconds). This record was set at the 2023 Chicago Marathon and ratified in February 2024.\n\nThe shortest recorded war in history was the Anglo-Zanzibar War on August 27, 1896. While different sources cite durations of 38 to 45 minutes, the most commonly quoted duration is **38 minutes**.\n\nLet me calculate the difference:\n\nMarathon record: 2 hours, 0 minutes, 35 seconds = 120 minutes and 35 seconds = 120.5833 minutes\n\nShortest war: 38 minutes\n\nDifference: 120.5833 - 38 = 82.5833 minutes\n\n**Rounded to the nearest whole minute: 83 minutes**\n\nThe men's marathon record was **83 minutes longer** than the duration of the shortest war in history (using the most commonly cited duration of 38 minutes for the Anglo-Zanzibar War).",
+          "trace": "\n→ search_web {\"query\":[\"men's marathon world record time as of June 2024\",\"shortest war in history duration\"],\"num\":5}\n← 1724ms ok 3557 chars\n\n→ search_web {\"query\":[\"men's marathon world record 2024\"],\"num\":5}\n← 1049ms ok 1524 chars\n",
+          "stats": {
+            "duration_ms": 33425,
+            "tool_calls": 2,
+            "turns": 3,
+            "mcp_tool_ms": 2773,
+            "prompt_tokens": 8890,
+            "completion_tokens": 380,
+            "cached_tokens": 7153
+          },
+          "duration_ms": 33433,
+          "error": null,
+          "judge": {
+            "correct": true,
+            "explanation": "The model's final answer is 83 minutes, which matches the gold answer of 83."
+          }
+        }
+      ]
+    }
+  },
+  "finished_at": "2026-12-28T19:45:55.162Z"
+}

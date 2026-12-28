@@ -1,0 +1,60 @@
+OVERALL (2 passes pooled per arm)
+arm           n   correct  judged  judge_err  acc%  answered  ans_acc%  errors  timeouts  med_ms  mean_ms  p90_ms  mean_turns  med_turns  mean_tools  mean_prompt  mean_comp  mean_cached  mean_mcp_ms  mean_llm_ms  mean_tok/s
+------------  --  -------  ------  ---------  ----  --------  --------  ------  --------  ------  -------  ------  ----------  ---------  ----------  -----------  ---------  -----------  -----------  -----------  ----------
+base          48  32       48      0          66.7  48        66.7      0       0         27516   52377    124890  5.9         4.0        6.65        46008        609        33127        13551        38826        20.07     
+pi070         48  34       48      0          70.8  48        70.8      0       0         34864   47395    100090  5.92        5.0        6.4         45568        550        32355        11265        36130        17.15     
+superadapter  48  32       48      0          66.7  48        66.7      0       0         33064   53133    146653  6.27        4.0        8.38        55039        662        39132        16236        36897        20.69     
+
+PER PASS
+arm           pass  n   correct  judged  judge_err  acc%  answered  ans_acc%  errors  timeouts  med_ms  mean_ms  p90_ms  mean_turns  mean_tools  mean_prompt  mean_comp  mean_cached  mean_mcp_ms  mean_llm_ms  mean_tok/s
+------------  ----  --  -------  ------  ---------  ----  --------  --------  ------  --------  ------  -------  ------  ----------  ----------  -----------  ---------  -----------  -----------  -----------  ----------
+base          1     24  17       24      0          70.8  24        70.8      0       0         27718   47592    98557   5.79        6.58        44233        577        33358        16339        31254        21.54     
+base          2     24  15       24      0          62.5  24        62.5      0       0         26622   57162    140599  6           6.71        47783        642        32896        10764        46398        18.66     
+pi070         1     24  16       24      0          66.7  24        66.7      0       0         31826   42073    74941   5.38        5.88        40252        533        28445        11052        31022        18.62     
+pi070         2     24  18       24      0          75.0  24        75.0      0       0         37940   52716    100090  6.46        6.92        50883        568        36266        11478        41238        15.67     
+superadapter  1     24  11       24      0          45.8  24        45.8      0       0         39034   60462    146653  6.5         8.46        58544        712        38606        17484        42977        18.47     
+superadapter  2     24  21       24      0          87.5  24        87.5      0       0         28012   45805    102430  6.04        8.29        51534        611        39657        14988        30817        22.91     
+
+PAIRED COMPARISONS (A minus B, matched on pass+row)
+
+superadapter vs base: paired=48 both_judged=48 A_ok_B_wrong=9 B_ok_A_wrong=9 both_ok=23 both_wrong=7 unjudged_pair=0 missing=0
+metric             n   A_mean    B_mean    mean_delta  A_med    B_med    med_delta
+-----------------  --  --------  --------  ----------  -------  -------  ---------
+latency_ms         48  53133.44  52377.21  756.23      33064.5  27516.5  -2948.5  
+turns              48  6.27      5.9       0.38        4.0      4.0      0.0      
+tool_calls         48  8.38      6.65      1.73        4.5      4.0      1.0      
+prompt_tokens      48  55039.02  46008.02  9031        18229.5  15101.0  63.0     
+completion_tokens  48  661.58    609.19    52.4        420.0    403.0    17.0     
+cached_tokens      48  39131.54  33126.73  6004.81     12911.0  12244.0  -10.5    
+mcp_tool_ms        48  16236.06  13551.4   2684.67     6834.5   7108.0   779.0    
+llm_wall_ms        48  36897.38  38825.81  -1928.44    23228.0  20195.0  -2093.5  
+
+superadapter vs pi070: paired=48 both_judged=48 A_ok_B_wrong=5 B_ok_A_wrong=7 both_ok=27 both_wrong=9 unjudged_pair=0 missing=0
+metric             n   A_mean    B_mean    mean_delta  A_med    B_med    med_delta
+-----------------  --  --------  --------  ----------  -------  -------  ---------
+latency_ms         48  53133.44  47394.81  5738.62     33064.5  34864.5  -2184.5  
+turns              48  6.27      5.92      0.35        4.0      5.0      0.0      
+tool_calls         48  8.38      6.4       1.98        4.5      5.0      0.0      
+prompt_tokens      48  55039.02  45567.71  9471.31     18229.5  20443.0  94.5     
+completion_tokens  48  661.58    550.44    111.15      420.0    391.5    19.5     
+cached_tokens      48  39131.54  32355.46  6776.08     12911.0  16180.5  103.5    
+mcp_tool_ms        48  16236.06  11265     4971.06     6834.5   7568.5   442.0    
+llm_wall_ms        48  36897.38  36129.81  767.56      23228.0  27612.0  -3208.0  
+
+pi070 vs base: paired=48 both_judged=48 A_ok_B_wrong=8 B_ok_A_wrong=6 both_ok=26 both_wrong=8 unjudged_pair=0 missing=0
+metric             n   A_mean    B_mean    mean_delta  A_med    B_med    med_delta
+-----------------  --  --------  --------  ----------  -------  -------  ---------
+latency_ms         48  47394.81  52377.21  -4982.4     34864.5  27516.5  1269.0   
+turns              48  5.92      5.9       0.02        5.0      4.0      0.0      
+tool_calls         48  6.4       6.65      -0.25       5.0      4.0      0.0      
+prompt_tokens      48  45567.71  46008.02  -440.31     20443.0  15101.0  -97.5    
+completion_tokens  48  550.44    609.19    -58.75      391.5    403.0    -8.5     
+cached_tokens      48  32355.46  33126.73  -771.27     16180.5  12244.0  -33.5    
+mcp_tool_ms        48  11265     13551.4   -2286.4     7568.5   7108.0   -262.0   
+llm_wall_ms        48  36129.81  38825.81  -2696       27612.0  20195.0  1019.5   
+
+ERRORS / TIMEOUTS PER ARM PER PASS
+(none)
+
+JUDGE SPOT-CHECK FLAGS
+(none)
